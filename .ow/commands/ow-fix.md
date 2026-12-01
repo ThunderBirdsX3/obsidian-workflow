@@ -156,6 +156,10 @@ related_plan: <"[[plan-slug]]" or none>   # /ow-fix→/ow-plan path: /ow-plan fi
 ## Fix Approach
 <paragraph describing the fix that will be made — not code yet>
 
+## Alternatives Rejected
+<!-- other fixes considered + why not (e.g. guard in one caller vs fix the shared function). Only one sane fix ⇒ `- none — single obvious fix` -->
+- <alternative> — why not: <reason>
+
 ## Affected Files
 - `path/file1.ts` — <what to change>
 - `path/file2.ts` — <what to change>

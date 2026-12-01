@@ -301,7 +301,7 @@ The plan file is a vault document; the summary at the end is chat. They are **no
 
 | What | Language | Where |
 |---|---|---|
-| Prose written into the plan file (Problem, Goals, Non-goals, Steps, Risks, Success Criteria …) | `$VAULT_LANG` | Phase 3 (this phase) |
+| Prose written into the plan file (Problem, Goals, Non-goals, Decisions & Rationale, Steps, Risks, Success Criteria …) | `$VAULT_LANG` | Phase 3 (this phase) |
 | Headings, frontmatter keys+values, paths, IDs (`FR-###`, `T###`), code, proof commands | English — always | Phase 3 |
 | Every sentence said to the user in chat — questions, progress notes between tool calls, the Phase 5 STOP message, the `## Output` summary | `$PROJECT_LANG` | whole run |
 
@@ -358,6 +358,11 @@ risk_level: <low | medium | high>
 
 ## Non-goals
 - What this plan **will not** do
+
+## Decisions & Rationale
+<!-- every design choice where another approach was viable — plain bullet, no box. Only one sane way ⇒ `- none — single obvious approach`.
+     Answers from /ow-clarify stay in the FEAT `## Clarifications` (link it, don't copy) · --auto ambiguities go to `## Auto Decisions` -->
+- <decision> — why: <reason + source: doc/code/user> · rejected: <alternative> — <why not>
 
 ## Doc Gaps Found
 - (list vault inconsistencies found while reading here — /ow-implement fixes them first)

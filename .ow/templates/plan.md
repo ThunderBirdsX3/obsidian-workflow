@@ -190,6 +190,13 @@ risk_level: <low | medium | high>     # used to decide reviewer + smoke test dep
 - Security: /ow-secure — no secret/PII leak in the logs
 - → /ow-test: axe-core passes with 0 violations on both new pages (ow-test)
 
+## K. Decisions & Rationale
+
+<!-- Tip: every design choice where another approach was viable — plain bullet, no box. Only one sane way ⇒ `- none — single obvious approach`. /ow-clarify answers stay in the FEAT `## Clarifications` (link, don't copy) -->
+
+- **Double-checkout guard** — why: a DB unique partial index holds even across 2 app instances (source: REF-TechStack, multi-instance deploy) · rejected: app-level mutex — breaks when scaled out
+- **Loan history paging** — why: cursor pagination stays fast past 1000 loans (R3) · rejected: offset — slows linearly with page depth
+
 ## L. Risks / Open Questions
 
 - **R1** — race condition (2 librarians → the same book) → mitigation: DB unique partial index + concurrent integration test

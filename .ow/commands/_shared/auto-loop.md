@@ -57,7 +57,7 @@ Spawn cap: `max(2 × N, N + 3)` from `delegation.md` §6 — **fix chunks count*
 - `## Symptom` — the failing line(s) of the real output (≤ 5 lines)
 - `## Reproduction` / `## Vault Context Read` — `(auto — see plan <phase>)`
 - `## Root Cause` — 1–3 lines of what the failing HANDOFF + output show; `unknown — see fix attempt` is honest when it is
-- `## Fix Approach` — one line · `## Affected Files` — files the fix chunk may touch
+- `## Fix Approach` — one line · `## Alternatives Rejected` — one line, or `none — single obvious fix` · `## Affected Files` — files the fix chunk may touch
 - `## Test Cases` — the `EXIT_STATE` command · `## Risk` — `scope-limited to the failing area` · `## Next` — `rerun EXIT_STATE`
 - `## GREEN result` — filled when it passes (command + the pass line)
 

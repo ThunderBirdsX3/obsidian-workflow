@@ -41,3 +41,6 @@
 
 # leftover from the retired evidence subsystem (v2.0.0) — nothing writes here any more; safe to delete
 test-artifacts/
+
+# Playwright MCP screenshots/snapshots
+.playwright-mcp/

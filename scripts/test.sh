@@ -2781,8 +2781,8 @@ run "ow-auto docs: README counts 22"                   "grep -q '22 slash comman
 run "ow-auto docs: ow-help cheatsheet row"             "grep -q '| /ow-auto' .ow/commands/ow-help.md"
 run "ow-auto docs: AGENTS.md names /ow-auto and --claude worker" "grep -q 'ow-auto' AGENTS.md && grep -q -- '--claude' AGENTS.md"
 run "ow-auto docs: codex/README no longer claims no-subagents as the end of the story" "grep -q -- '--claude' codex/README.md"
-run "release: CHANGELOG 2.11.0 on top + version bumped" \
-  "grep -q '^## \[2.11.0\]' CHANGELOG.md && yq -e '.ow.version == \"2.11.0\"' .ow.yml >/dev/null"
+run "release: CHANGELOG 2.12.0 on top + version bumped" \
+  "grep -q '^## \[2.12.0\]' CHANGELOG.md && yq -e '.ow.version == \"2.12.0\"' .ow.yml >/dev/null"
 
 # /ow-test Phase 0.6 — bare run finds its plan. Spec prose vs bash is invisible to grep, so RUN the snippet
 # (bash 3.2 misparsed a `case` inside $(...) here once).
@@ -2871,6 +2871,10 @@ run "fast: related_docs lists every vault doc read; budget cuts go to Doc Gaps" 
   'grep -q "every vault doc actually read" .ow/commands/ow-plan.md && grep -qF "excluded by budget:" .ow/commands/ow-plan.md'
 run "fast: Goals are bullets, not boxes" \
   '! sed -n "/^## Goals/,/^## Non-goals/p" .ow/commands/ow-plan.md | grep -q -- "- \[ \]"'
+run "rationale: plan + fix-log record why and the rejected alternative, never as a box" \
+  'for f in .ow/commands/ow-plan.md .ow/templates/plan.md; do grep -qE "^## (K\. )?Decisions & Rationale" "$f" || exit 1; done
+   for f in .ow/commands/ow-fix.md .ow/templates/fix-log.md; do grep -q "^## Alternatives Rejected" "$f" || exit 1; done
+   ! sed -n "/^## Decisions & Rationale/,/^## Doc Gaps/p" .ow/commands/ow-plan.md | grep -q -- "- \[ \]"'
 run "fast: Success Criteria carry a verifier tag" \
   'sed -n "/^## Success Criteria/,/^## /p" .ow/commands/ow-plan.md | grep -qF "(ow-test)" && sed -n "/^## Success Criteria/,/^## /p" .ow/commands/ow-plan.md | grep -qF "(unit)"'
 run "fast: Risks section only at medium or high" \

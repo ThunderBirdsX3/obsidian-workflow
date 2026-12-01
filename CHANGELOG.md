@@ -3,6 +3,18 @@
 Format: [Keep a Changelog](https://keepachangelog.com). Versions: SemVer.
 Version marker: `ow.version` in `.ow.yml`.
 
+## [2.12.0] — 2026-12-01
+
+Minor. No config change needed.
+
+### Changed — plans and fix-logs record why, not only what
+
+- Plans had no place for the reasons behind a design choice unless someone wrote a separate ADR. New `## Decisions & Rationale` section (after Non-goals in the `/ow-plan` skeleton; `K.` in `templates/plan.md`): one line per choice — what was picked, why (with its source: doc, code or user), and which alternative was rejected and why not.
+- Fix-logs said how a bug would be fixed but not which other fixes were considered. New `## Alternatives Rejected` section after Fix Approach in `/ow-fix` and `templates/fix-log.md`; `--auto` fix-logs write it as one line.
+- Only one sane option ⇒ write `none — single obvious approach` / `fix`, never leave the section empty. Plain bullets, never boxes, so `/ow-implement` does not count them as open work.
+- `/ow-clarify` answers stay in the FEAT `## Clarifications` and `--auto` choices in `## Auto Decisions` — the new section links to them instead of copying.
+- `.playwright-mcp/` added to `.gitignore`. 1 new test.
+
 ## [2.11.0] — 2026-12-01
 
 Minor. No config change needed.
