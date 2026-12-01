@@ -372,6 +372,7 @@ Answer with **short bullets, quick to read**, in the configured language (`$PROJ
 - **Phase** — phased run only: phases closed this run and which remain · after a `--phase` run the next command, with 🔴 `/clear` before it (a run-all or `--auto` run continues in-session) · plus the over-budget note from `phases.md` §2 when it applies
 - **Auto** — `AUTO_MODE=on` only: phases run this session, fix attempts (`fix n/N` + fix-log paths), Auto Decisions taken, and — when it could not finish — one line `STOPPED: <reason>` (`_shared/auto-loop.md` §3) · `WORKER≠native` → `worker: <backend> <version>` + `log dir: <RUN_DIR>`
 - **Risks / open / next** — only if any (e.g. "manual UAT not done yet"), plus any `context gap:` collected
+- **Next** — plan closed (6.2) → `/ow-test <plan path>` with the real path, ready to paste into any session (a bare `/ow-test` in this session finds it too)
 
 🔴 **Never fabricate** a count / path / sha — no real value = `pending verification`
 

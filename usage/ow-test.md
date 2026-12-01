@@ -17,6 +17,13 @@
 /ow-test
 ```
 
+ไม่ต้องบอก plan — `/ow-test` หาเองว่ากำลังปิด plan ไหน (Phase 0.6):
+1. session นี้เพิ่งรัน `/ow-implement <plan>` → ใช้ plan นั้น (กรณีปกติ: test ใน session ที่ implement)
+2. มี plan ที่ build ใน worktree ค้างอยู่ → ใช้ plan นั้น
+3. ไม่งั้นสแกน 20 plan ล่าสุดที่ `status: done` (หรือ `approved` ที่ implement ไปแล้วบางส่วน) และยังไม่มี Smoke test ที่ผ่านสะอาด → เลือกตัวที่ระบุไฟล์ใน diff มากสุด · เสมอกัน → ถาม 1 ข้อ
+- เจอ plan → ทำงานแบบ `/ow-test <plan>`: เช็ค `(ow-test)` criteria ครบ + เขียน Smoke test line ลง plan · รายงานบอกเสมอว่า `plan: <path> (auto: <เหตุผล>)`
+- ไม่เจอ → test จาก diff อย่างเดียวเหมือนเดิม (`plan: none found`)
+
 Auto-detect:
 ```
 git diff --name-only HEAD
@@ -74,7 +81,7 @@ per-worktree store ⇒ ก่อนลบ worktree จะ absorb objects เข�
 6. **Phase 4** — บันทึกสิ่งที่รันเห็นจริง: output ลง scratch run dir (`${TMPDIR:-/tmp}/ow-run-<slug>/`) แล้ว quote เฉพาะบรรทัดที่เกี่ยวลงรายงาน
 7. **Phase 5** — Visible-menu rule: route source = VISIBLE_MENU / DIRECT_URL_USER / DIRECT_URL_TECHNICAL
 8. **Phase 6** — Output report (PASS/FAIL summary + คำสั่งที่รันจริง)
-9. **Phase 6.5** (`/ow-test <plan>` เท่านั้น) — เติม 1 บรรทัดใต้ `## Implementation Result` ของ plan: `- Smoke test (/ow-test, YYYY-MM-DD HH:mm): PASS <n>/<total> · FAIL <n> · BLOCKED <n> — <target>` · ไม่แก้ `status` ไม่ติ๊ก box — การปิด plan เป็นของ `/ow-implement`
+9. **Phase 6.5** (`/ow-test <plan>` หรือ plan ที่ Phase 0.6 หาเจอ) — เติม 1 บรรทัดใต้ `## Implementation Result` ของ plan: `- Smoke test (/ow-test, YYYY-MM-DD HH:mm): PASS <n>/<total> · FAIL <n> · BLOCKED <n> — <target>` · ไม่แก้ `status` ไม่ติ๊ก box — การปิด plan เป็นของ `/ow-implement`
 
 ## Output ที่ได้
 

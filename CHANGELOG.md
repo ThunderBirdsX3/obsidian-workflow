@@ -3,6 +3,18 @@
 Format: [Keep a Changelog](https://keepachangelog.com). Versions: SemVer.
 Version marker: `ow.version` in `.ow.yml`.
 
+## [2.11.0] — 2026-12-01
+
+Minor. No config change needed.
+
+### Changed — a bare `/ow-test` finds the plan it closes
+
+- Plan, implement and test often run in separate sessions. A bare `/ow-test` used to test the diff only, so the plan's `(ow-test)` criteria went unchecked and no Smoke test line was written.
+- New Phase 0.6 picks the plan in this order: the plan this session ran `/ow-implement` on → a `worktree_status: built` plan → a scan of the 20 newest plans (`status: done`, or `approved` with a progress section, and no clean Smoke test line yet), ranked by how many changed files each names. A tie asks one question with a recommendation.
+- A found plan runs as `/ow-test <plan>`: full Plan-scope coverage + the 6.5 Smoke test line. The report always prints `plan: <path> (auto: <why>)` or `plan: none found`. `web` / `app` / `api` find the plan too and keep their forced target.
+- `--since <ref>` is now stripped before the plan path is read.
+- `/ow-implement` output ends with the exact `/ow-test <plan path>` to paste into any session. 2 new tests.
+
 ## [2.10.0] — 2026-11-27
 
 Minor. No config change needed.

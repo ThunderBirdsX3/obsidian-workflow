@@ -38,8 +38,8 @@ FRESH SHELL — Phase 0's exports are gone — so it re-hydrates first, then ass
 ## Trigger
 
 ```
-/ow-test                    # auto-detect from git diff
-/ow-test web                # force web
+/ow-test                    # finds the plan this run closes on its own (Phase 0.6) — none → plain git diff
+/ow-test web                # force web (still finds the plan — 0.6)
 /ow-test app                # force mobile — default scope = unit + integration only (no emu/sim)
 /ow-test app --e2e          # mobile + E2E (Maestro) — boots emulator/simulator
 /ow-test api                # force backend (unit + integration)
@@ -60,8 +60,8 @@ emulator/simulator in Phase 2 and adds the Maestro flow to the Phase 3 tasks. No
 
 | `$ARGUMENTS` | Mode |
 |---|---|
-| empty | **Auto** — Phase 1 → 3 |
-| `web` / `app` / `api` | **Forced** — Phase 2 → 3 |
+| empty | **Auto** — Phase 1 → 3 · Phase 0.6 found a plan → **Plan scope** on that plan |
+| `web` / `app` / `api` | **Forced** — Phase 2 → 3 · Phase 0.6 found a plan → **Plan scope** on that plan, target stays forced |
 | path under `90-TestPlan/` | **Test Plan** — Phase T |
 | path under `80-ImplementPlan/` | **Plan scope** — Phase 2 → 3 (infer target from the plan) |
 
@@ -77,7 +77,8 @@ If the task was built in a worktree (`/ow-implement` in worktree mode) → tests
 ```bash
 MAIN_ROOT="${ROOT:-$(git rev-parse --show-toplevel)}"
 ARGS=" $ARGUMENTS "
-PLAN_PATH=$(printf '%s' "$ARGUMENTS" | sed -E 's/[[:space:]]*--(no-merge|no-worktree|worktree|e2e)//g; s/^[[:space:]]+//; s/[[:space:]]+$//')
+PLAN_PATH=$(printf '%s' "$ARGUMENTS" | sed -E 's/[[:space:]]*--(no-merge|no-worktree|worktree|e2e)//g; s/[[:space:]]*--since[[:space:]]+[^[:space:]]+//g; s/^[[:space:]]+//; s/[[:space:]]+$//')
+case "$PLAN_PATH" in web|app|api) PLAN_PATH="" ;; esac   # a forced target is not a plan — 0.6 may still find one
 NO_MERGE=0; case "$ARGS" in *" --no-merge "*) NO_MERGE=1 ;; esac
 E2E=0; case "$ARGS" in *" --e2e "*) E2E=1 ;; esac   # mobile only (#32) — no-op for web/api
 
@@ -103,6 +104,45 @@ WORK_ROOT="$MAIN_ROOT"; [ "$WT_MODE" = on ] && WORK_ROOT="$WT"
 
 🔑 **WORK_ROOT contract** (same as /ow-implement): **server/build/test/`git diff`** → `$WORK_ROOT`; the vault report → absolute MAIN_ROOT.
 `WT_MODE=off` → WORK_ROOT = MAIN_ROOT (test on the main tree, no Phase 7).
+
+## Phase 0.6 — Find the plan this run closes (no plan path given)
+
+Plan, implement and test often run in different sessions, so a bare `/ow-test` must still land on the plan it
+verifies — otherwise its `(ow-test)` criteria and `→ /ow-test:` bullets go unchecked and 6.5 never writes the
+Smoke test line. Skip this phase when the arguments name a plan or a test plan.
+
+1. **This conversation already ran `/ow-implement <plan>`** → that plan (several → the last one run) — no disk scan.
+   This is the usual case: test runs in the implement session. Re-run Phase 0.5 with that path so a worktree build is picked up.
+2. **0.5 auto-picked a `worktree_status: built` plan** → that plan.
+3. Otherwise scan the vault, then decide with the table below:
+
+```bash
+. "$(git rev-parse --show-toplevel)/.ow/local/paths.env"
+[ -n "$PLAN_DIR" ] || { echo 'FATAL: Phase 0 not loaded'; exit 1; }
+CHANGED=$( { git -C "$WORK_ROOT" diff --name-only HEAD; git -C "$WORK_ROOT" ls-files --others --exclude-standard; } 2>/dev/null | sort -u)
+# ponytail: newest 20 plans only — older ones were tested or abandoned; widen if a project runs >20 plans in flight
+CANDS=$(ls -t "$PLAN_DIR"/*.md 2>/dev/null | head -20 | while IFS= read -r p; do
+  st=$(grep -m1 '^status:' "$p" | sed -E 's/^status:[[:space:]]*//')
+  # done = implemented, waiting for its test · approved + a progress section = implement started (phased / died mid-run)
+  # (if, not case — bash 3.2 misparses `case` inside $(...))
+  if [ "$st" = approved ]; then grep -qE '^## (Step|Chunk) Progress' "$p" || continue
+  elif [ "$st" != done ]; then continue; fi
+  grep -E '^- Smoke test \(/ow-test' "$p" | tail -1 | grep -q 'FAIL 0 · BLOCKED 0' && continue   # last run was clean = closed
+  hits=$(printf '%s\n' "$CHANGED" | grep -v '^$' | while IFS= read -r f; do grep -qF "$f" "$p" && echo x; done | wc -l | tr -d ' ')
+  printf '%s\t%s\n' "$hits" "$p"
+done | sort -s -k1,1nr)    # most changed files named first; ties keep newest-first
+printf '%s\n' "$CANDS" | head -4
+```
+
+| candidates | action |
+|---|---|
+| 0 | no plan — run the mode as before (Auto = plain diff) · report `plan: none found` |
+| 1 | use it |
+| ≥2, top hits > 0 and > the second's | use the top one |
+| ≥2 otherwise | ask one question listing up to 4 (path + hits + `status`), **Recommended:** the top one · `AUTO` caller (`/ow-auto`) always passes the plan, so never reaches here |
+
+A plan found here → treat the run as `/ow-test <that plan> <same flags>`: Plan scope mode, the 🔴 Plan-scope coverage rule, and 6.5 apply in full.
+🔴 Always print the choice before Phase 1: `plan: <path> (auto: <session | worktree | diff hits n | asked>)` — never a silent pick.
 
 ## Phase 1 — Detect scope (Auto only)
 
@@ -283,7 +323,7 @@ Prose written into the vault is in `$VAULT_LANG` (Phase 0); headings and frontma
 
 ## Phase 6.5 — Record the result in the plan (plan-scope mode only)
 
-`/ow-test <plan>` → after the Phase 6 report, add **one** line to the plan with a surgical Edit, under its
+`/ow-test <plan>`, or a plan Phase 0.6 found → after the Phase 6 report, add **one** line to the plan with a surgical Edit, under its
 `## Implementation Result` (create that heading at the end of the file if absent):
 
 `- Smoke test (/ow-test, YYYY-MM-DD HH:mm): PASS <n>/<total> · FAIL <n> · BLOCKED <n> — <target>`
@@ -314,7 +354,7 @@ At the end of /ow-test answer with **short bullets, quick to read**, in the conf
 
 - **What was done** — the surface tested + result (status taxonomy: PASS/FAIL/BLOCKED count)
 - **Results** — pass/fail counts as the run reported them
-- **Plan** — plan-scope mode: the Smoke test line written to `<plan>`
+- **Plan** — `plan: <path> (auto: <why>)` or `plan: none found` · plan-scope mode: the Smoke test line written to `<plan>`
 - **Risks / open** — only if any: flaky tests · blocked scenarios · suggested fix-log
 - **Next** — worktree mode: merge result → `/ow-git --bump` (PASS) or "worktree kept at … fix on there" (FAIL/conflict)
 
@@ -328,6 +368,7 @@ At the end of /ow-test answer with **short bullets, quick to read**, in the conf
 - Never claim PASS if the test did not actually run — mark `NOT_RUN_RISK` instead
 - Never write unmasked PII into the vault or the report
 - 🔴 Never flip the plan's `status` or tick its boxes — /ow-test adds one Smoke test line (6.5)
+- 🔴 Never run a bare `/ow-test` without Phase 0.6 — and never pick a plan silently: print `plan: … (auto: …)`, ask when 0.6 says ask
 - 🔴 Never install Playwright, a browser or any package to run a check
 - 🔴 `/ow-test` **never push**es, in any mode — pushing is `/ow-git`'s job
 - 🔴 **Never auto-merge if any scenario is FAIL/BLOCKED** or `--no-merge` is set — keep the worktree to fix on (this gate decides whether Phase 7 runs at all)

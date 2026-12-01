@@ -2781,8 +2781,28 @@ run "ow-auto docs: README counts 22"                   "grep -q '22 slash comman
 run "ow-auto docs: ow-help cheatsheet row"             "grep -q '| /ow-auto' .ow/commands/ow-help.md"
 run "ow-auto docs: AGENTS.md names /ow-auto and --claude worker" "grep -q 'ow-auto' AGENTS.md && grep -q -- '--claude' AGENTS.md"
 run "ow-auto docs: codex/README no longer claims no-subagents as the end of the story" "grep -q -- '--claude' codex/README.md"
-run "release: CHANGELOG 2.10.0 on top + version bumped" \
-  "grep -q '^## \[2.10.0\]' CHANGELOG.md && yq -e '.ow.version == \"2.10.0\"' .ow.yml >/dev/null"
+run "release: CHANGELOG 2.11.0 on top + version bumped" \
+  "grep -q '^## \[2.11.0\]' CHANGELOG.md && yq -e '.ow.version == \"2.11.0\"' .ow.yml >/dev/null"
+
+# /ow-test Phase 0.6 — bare run finds its plan. Spec prose vs bash is invisible to grep, so RUN the snippet
+# (bash 3.2 misparsed a `case` inside $(...) here once).
+_plan06() {
+  local d; d=$(mktemp -d); mkdir -p "$d/repo/src" "$d/vault dir/80"
+  ( cd "$d/repo" && git init -q && echo a > src/a.ts && echo b > src/b.ts && git add . \
+    && git -c user.email=t@t -c user.name=t commit -qm i && echo z >> src/a.ts )
+  local P="$d/vault dir/80"
+  printf -- '---\nstatus: done\n---\nsrc/b.ts\n' > "$P/1-b.md"
+  printf -- '---\nstatus: done\n---\nsrc/a.ts\n' > "$P/2-a.md"
+  printf -- '---\nstatus: done\n---\nsrc/a.ts\n- Smoke test (/ow-test, x): PASS 1/1 · FAIL 0 · BLOCKED 0 — web\n' > "$P/3-clean.md"
+  printf -- '---\nstatus: draft\n---\nsrc/a.ts\n' > "$P/4-draft.md"
+  awk '/^## Phase 0.6/{f=1} f&&/^```bash/{g=1;next} g&&/^```/{exit} g' .ow/commands/ow-test.md | sed '1,2d' > "$d/snip.sh"
+  PLAN_DIR="$P" WORK_ROOT="$d/repo" /bin/bash "$d/snip.sh" | sed "s#$P/##" | tr '\t\n' ':,'
+  rm -rf "$d"
+}
+run "ow-test 0.6: bare run ranks the plan naming the diff first, drops clean-PASS + draft plans" \
+  '[ "$(_plan06)" = "1:2-a.md,0:1-b.md," ]'
+run "ow-test 0.6: choice always printed + Never rule" \
+  "grep -q 'plan: <path> (auto:' .ow/commands/ow-test.md && grep -q 'Never run a bare \`/ow-test\` without Phase 0.6' .ow/commands/ow-test.md"
 
 run "worker: TERM to the runner kills the CLI too (no orphan writer)" '_worker_fixture
   PATH="$TD/bin:$PATH" FAKE_MODE=timeout OW_WORKER_TIMEOUT_SEC=60 bash "$W" codex "$TD/wt" "$TD/runs" P1-chunk1 "$TD/prompt.md" >/dev/null 2>&1 &
