@@ -41,7 +41,7 @@
 ให้ AI สำรวจ stack / โครงสร้าง / docs เดิมแล้วประเมินเบื้องต้นว่าจะ adopt ได้ราบรื่นแค่ไหน
 (`obsidian-workflow` รองรับทั้ง **greenfield** และ **brownfield** — โหมด brownfield จะ **ไม่แตะโค้ดเดิม** เพิ่มแค่ machinery ของตัวเอง)
 
-**Prerequisite:** ต้องมี [`yq`](https://github.com/mikefarah/yq) (`brew install yq` / `apt install yq`)
+**`yq`:** ไม่ต้องลงเอง — ไม่มีในเครื่องจะโหลด [`yq`](https://github.com/mikefarah/yq) ลง `~/.cache/ow/` ให้เอง
 
 **ติดตั้ง (one-line):**
 

@@ -135,7 +135,7 @@ EOF
 # ow_default_agent_models so there is no second copy of the owned-agent list.
 ow_enabled_agents() {
   local root="${1:-.}" out="" a
-  if [ -f "$root/scripts/ow-paths.sh" ] && command -v yq >/dev/null 2>&1; then
+  if [ -f "$root/scripts/ow-paths.sh" ]; then
     out="$(OW_ROOT="$root" bash "$root/scripts/ow-paths.sh" --subagents 2>/dev/null || true)"
   fi
   if [ -n "$out" ]; then printf '%s\n' "$out"; return 0; fi
@@ -184,7 +184,7 @@ apply_agent_models() {
   local models="" name model f cur tmp
   # primary source: resolver (honors config overrides). May emit nothing / fail if
   # config or yq is missing — fall back to the built-in defaults below.
-  if [ -f "$paths_sh" ] && command -v yq >/dev/null 2>&1; then
+  if [ -f "$paths_sh" ]; then
     models="$(OW_ROOT="$root" bash "$paths_sh" --agent-models 2>/dev/null || true)"
   fi
   [ -n "$models" ] || models="$(ow_default_agent_models)"

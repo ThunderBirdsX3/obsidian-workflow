@@ -19,6 +19,7 @@
 #
 # Exit: 0 = nothing to report, 1 = findings listed, 2 = could not run
 set -uo pipefail
+_lib="$(dirname "${BASH_SOURCE[0]}")/ow-yq.sh"; [ -f "$_lib" ] && . "$_lib" || true
 
 MODE="${1:-}"
 case "$MODE" in

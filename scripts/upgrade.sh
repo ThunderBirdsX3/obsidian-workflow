@@ -27,6 +27,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="${OW_UPGRADE_ROOT:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 cd "$ROOT"
 
+[ -f "$SCRIPT_DIR/ow-yq.sh" ] && . "$SCRIPT_DIR/ow-yq.sh" || true
+
 # Load config (best-effort — resolver may fail-closed if yq absent; TEST_ENV_FILE
 # is used only to extend the protected set, so a miss just omits that one entry)
 eval "$(bash "$SCRIPT_DIR/ow-paths.sh" --shell)" 2>/dev/null || true
@@ -960,6 +962,10 @@ if [ -f scripts/ow-gitignore.sh ]; then
   if command -v ow_gitignore_merge >/dev/null 2>&1; then
     ow_gitignore_merge ".gitignore"
     ok "Refreshed .gitignore managed block (obsidian-workflow-internal paths; user lines preserved)"
+  fi
+  if command -v ow_gitattributes_block >/dev/null 2>&1; then
+    ow_gitignore_merge ".gitattributes" ow_gitattributes_block
+    ok "Refreshed .gitattributes managed block (LF for obsidian-workflow scripts)"
   fi
 fi
 

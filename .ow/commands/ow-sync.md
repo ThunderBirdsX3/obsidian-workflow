@@ -60,6 +60,7 @@ project actually decides — requirements, design, rules — lives in the Obsidi
 ## Phase 1 — Read current pinned
 
 ```bash
+. scripts/ow-yq.sh   # puts yq on PATH (downloads it if missing)
 current_ow_spec=$(yq '.ow.version' .ow.yml 2>/dev/null || echo "0.0.0")   # framework version
 echo "Currently pinned:"
 echo "  obsidian-workflow: $current_ow_spec   (framework — from .ow.yml)"
@@ -252,6 +253,7 @@ ow:
 **Migration:** if a legacy `standard:` block is found in `.ow.yml`, migrate its fields then delete the block:
 ```bash
 # Move standard.source → ow.source (if not set yet)
+. scripts/ow-yq.sh
 if [ -z "$(yq '.ow.source // ""' .ow.yml)" ]; then
   src=$(yq '.standard.source' .ow.yml)
   yq -i ".ow.source = $src" .ow.yml

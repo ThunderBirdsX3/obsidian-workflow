@@ -13,6 +13,7 @@ set -uo pipefail   # not -e because we want to count failures
 trap '' SIGPIPE 2>/dev/null || true
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$SCRIPT_DIR/ow-yq.sh" || exit 1
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT"
 
@@ -596,6 +597,13 @@ run "gitignore: block is ow-only" '. scripts/ow-gitignore.sh && ! ow_gitignore_b
 run "gitignore: ignores backup dirs"  '. scripts/ow-gitignore.sh && ow_gitignore_block | grep -qF ".ow.backup-*/"'
 run "install: merges gitignore"    'grep -q "ow_gitignore_merge" scripts/install.sh'
 run "upgrade: refreshes gitignore" 'grep -q "ow_gitignore_merge" scripts/upgrade.sh'
+run "gitattributes: merge keeps user lines, idempotent, forces LF" '
+  . scripts/ow-gitignore.sh && d="$(mktemp -d)" && git init -q "$d" && echo "*.png binary" > "$d/.gitattributes"
+  ow_gitignore_merge "$d/.gitattributes" ow_gitattributes_block
+  ow_gitignore_merge "$d/.gitattributes" ow_gitattributes_block
+  [ "$(grep -c "bin/ow" "$d/.gitattributes")" = 1 ] && grep -qx "\*.png binary" "$d/.gitattributes" &&
+  [ "$(git -C "$d" check-attr eol -- scripts/ow-yq.sh bin/ow | grep -c ": lf$")" = 2 ]; rc=$?; rm -rf "$d"; [ $rc = 0 ]'
+run "gitattributes: install + upgrade apply it" 'grep -q "ow_gitattributes_block" scripts/install.sh && grep -q "ow_gitattributes_block" scripts/upgrade.sh'
 run "gitignore: brownfield no-clobber + idempotent" '
   . scripts/ow-gitignore.sh
   d=$(mktemp -d); printf "node_modules/\nsecrets.json\n" > "$d/.gitignore"
@@ -2384,6 +2392,24 @@ run "ptr[behavioral]: check 7 fails on a repo-only agent pointer" '
   [ "$r" -ne 0 ] && [ "$g" -eq 0 ]'
 run "identity: install personalises name/slug"  'grep -q "project_slug" scripts/install.sh'
 run "identity: sample marker matches shipped config" 'grep -q "^  name: \"Library Book Tracker\"" .ow.yml && grep -qF "name: \"Library Book Tracker\"" scripts/install.sh'
+# ── ow-yq.sh: auto-install yq when missing ─────────────────────────────────
+# Fake curl + a PATH without any yq: no network, exercises download → verify → PATH.
+ow_yq_case() {
+  local td rc=0 pin fake
+  td="$(mktemp -d)"; mkdir "$td/bin"
+  printf '#!/bin/sh\nprintf "#!/bin/sh\\necho yq mikefarah fake\\n" > "$5"\n' > "$td/bin/curl"; chmod +x "$td/bin/curl"
+  if [ "$1" = good ]; then   # pin the fake's own hash into a copy of the script
+    "$td/bin/curl" x x x x "$td/fake"; fake="$(shasum -a 256 "$td/fake" 2>/dev/null || sha256sum "$td/fake")"
+    sed -E "s/sha=[0-9a-f]{64}/sha=${fake%% *}/" scripts/ow-yq.sh > "$td/ow-yq.sh"
+  else cp scripts/ow-yq.sh "$td/ow-yq.sh"; fi
+  env PATH="$td/bin:/usr/bin:/bin" XDG_CACHE_HOME="$td/cache" \
+    "${2:-bash}" -c '. "$1" && yq --version' _ "$td/ow-yq.sh" 2>/dev/null | grep -q 'mikefarah fake' || rc=1
+  rm -rf "$td"; return $rc
+}
+run "yq: missing → downloaded, verified, on PATH"  'ow_yq_case good'
+run "yq: same from zsh (command snippets)"         '! command -v zsh >/dev/null || ow_yq_case good zsh'
+run "yq: checksum mismatch installs nothing"       '! ow_yq_case bad'
+
 run "identity: install never yq -i s .ow.yml" '! grep -qE "yq +-i.*obsidian-workflow\.yml" scripts/install.sh'
 run "identity[behavioral]: slug rule is BSD-sed safe" 's=$(printf "%s" "My Cool App" | tr "[:upper:]" "[:lower:]" | sed "s/[^a-z0-9]\{1,\}/-/g; s/^-//; s/-$//"); [ "$s" = "my-cool-app" ]'
 run "dead: detect_mode removed"                 '! grep -q "detect_mode" scripts/install.sh'
@@ -2800,8 +2826,8 @@ run "ow-auto docs: README counts 22"                   "grep -q '22 slash comman
 run "ow-auto docs: ow-help cheatsheet row"             "grep -q '| /ow-auto' .ow/commands/ow-help.md"
 run "ow-auto docs: AGENTS.md names /ow-auto and --claude worker" "grep -q 'ow-auto' AGENTS.md && grep -q -- '--claude' AGENTS.md"
 run "ow-auto docs: codex/README no longer claims no-subagents as the end of the story" "grep -q -- '--claude' codex/README.md"
-run "release: CHANGELOG 2.15.1 on top + version bumped" \
-  "grep -q '^## \[2.15.1\]' CHANGELOG.md && yq -e '.ow.version == \"2.15.1\"' .ow.yml >/dev/null"
+run "release: CHANGELOG 2.16.0 on top + version bumped" \
+  "grep -q '^## \[2.16.0\]' CHANGELOG.md && yq -e '.ow.version == \"2.16.0\"' .ow.yml >/dev/null"
 
 # /ow-test Phase 0.6 — bare run finds its plan. Spec prose vs bash is invisible to grep, so RUN the snippet
 # (bash 3.2 misparsed a `case` inside $(...) here once).

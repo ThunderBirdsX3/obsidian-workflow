@@ -51,7 +51,7 @@ COMMANDS (source checkout only — bootstrap new projects from a obsidian-workfl
 
 REQUIREMENTS
   yq is a HARD prerequisite (v0.7+) — the resolver parses YAML lists/nested keys.
-  Install: brew install yq | apt install yq | https://github.com/mikefarah/yq
+  Missing ⇒ scripts/ow-yq.sh downloads a pinned release into ~/.cache/ow.
 
 EXAMPLES
   # New project (greenfield)
@@ -151,11 +151,11 @@ cmd_doctor() {
   # degraded install this check exists to report. It MUST list every owned script, or
   # doctor reports "OK" while the runtime is short a helper. scripts/test.sh pins the
   # two lists equal so this copy can never drift from the manifest again.
-  [ -n "$owned_list" ] || owned_list="ow-paths.sh ow-safe-paths.sh ow-gitignore.sh ow-claude-md.sh ow-git-sync.sh ow-version.sh ow-owned.sh ow-frontends.sh ow-shims.sh ow-regen.sh ow-worker.sh ow-claude-manifest.sh ow-settings-merge.sh ow-context-hook.sh ow-config-merge.sh conformance-lint.sh ow-verify-vault-lang.sh ow-verify-vault-style.sh ow-vault-sources.sh upgrade.sh"
+  [ -n "$owned_list" ] || owned_list="ow-paths.sh ow-safe-paths.sh ow-gitignore.sh ow-claude-md.sh ow-git-sync.sh ow-version.sh ow-owned.sh ow-frontends.sh ow-shims.sh ow-regen.sh ow-yq.sh ow-worker.sh ow-claude-manifest.sh ow-settings-merge.sh ow-context-hook.sh ow-config-merge.sh conformance-lint.sh ow-verify-vault-lang.sh ow-verify-vault-style.sh ow-vault-sources.sh upgrade.sh"
   miss=""; n=0; for s in $owned_list; do n=$((n+1)); [ -f "scripts/$s" ] || miss="$miss $s"; done
   echo "  scripts/:         $([ -z "$miss" ] && echo "OK ($n runtime helpers)" || echo "(missing:$miss)")"
   echo "  bin/ow:     $([ -f bin/ow ] && echo OK || echo "(missing — run upgrade)")"
-  echo "  yq (hard prereq): $(command -v yq >/dev/null 2>&1 && echo OK || echo "MISSING — brew install yq")"
+  echo "  yq (hard prereq): $(command -v yq >/dev/null 2>&1 && echo OK || echo "not installed — auto-downloaded on first use")"
   [ -f .ow.local.yml ] && echo "  ⚠ .ow.local.yml:  not read — move any value you still need into .ow.yml, then delete it"
   local vault
   vault="$(grep -E '^vault_path:' .ow.yml 2>/dev/null | awk '{print $2}' | tr -d '"')"

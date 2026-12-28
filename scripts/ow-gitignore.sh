@@ -15,7 +15,8 @@
 #
 # API:
 #   ow_gitignore_block               → print the managed block (with markers)
-#   ow_gitignore_merge <path>        → idempotently inject/refresh the block
+#   ow_gitattributes_block           → print the .gitattributes block (LF for scripts)
+#   ow_gitignore_merge <path> [fn]   → idempotently inject/refresh a block (default: gitignore)
 
 OW_GI_START='# >>> obsidian-workflow managed (auto-updated by install/upgrade — do not edit inside) >>>'
 OW_GI_END='# <<< obsidian-workflow managed end <<<'
@@ -52,10 +53,21 @@ ow_gitignore_block() {
 #   • markers present → replace the marked region in place (user lines untouched)
 #   • markers absent   → append the block, preserving everything already there
 # Returns 0 always; prints nothing (callers log their own status).
+# .gitattributes block: Git for Windows (core.autocrlf=true) would check scripts out with
+# CRLF, which bash cannot run. Same markers and merge as the .gitignore block.
+ow_gitattributes_block() {
+  printf '%s\n' "$OW_GI_START" \
+    "scripts/ow-*.sh text eol=lf" \
+    "scripts/conformance-lint.sh text eol=lf" \
+    "scripts/upgrade.sh text eol=lf" \
+    "bin/ow text eol=lf" \
+    "$OW_GI_END"
+}
+
 ow_gitignore_merge() {
-  local gi="$1"
+  local gi="$1" blockfn="${2:-ow_gitignore_block}"
   local tmpblock; tmpblock="$(mktemp)"
-  ow_gitignore_block > "$tmpblock"
+  "$blockfn" > "$tmpblock"
 
   if [ ! -f "$gi" ]; then
     cp "$tmpblock" "$gi"; rm -f "$tmpblock"; return 0

@@ -190,17 +190,6 @@ detect_stack() {
 log "obsidian-workflow installer — version: $VERSION"
 log "Target: $TARGET"
 
-# yq is a HARD prerequisite in v0.7 — the runtime resolver (scripts/ow-paths.sh)
-# parses YAML lists/nested keys and fails closed without it. Gate the install so a
-# fresh project never lands in a yq-less state where commands silently mis-resolve.
-# (Escape hatch for CI imaging: OW_SKIP_YQ_CHECK=1.)
-if ! command -v yq >/dev/null 2>&1 && [[ "${OW_SKIP_YQ_CHECK:-0}" != "1" ]]; then
-  err "yq not found — obsidian-workflow v0.7 requires yq (YAML parser)."
-  err "  Install: brew install yq  |  apt install yq  |  https://github.com/mikefarah/yq"
-  err "  Then re-run the installer. (Set OW_SKIP_YQ_CHECK=1 to bypass for CI imaging.)"
-  exit 1
-fi
-
 [[ -d "$TARGET" ]] || { err "Target folder ไม่พบ: $TARGET"; exit 1; }
 cd "$TARGET"
 
@@ -277,6 +266,12 @@ if [[ $DRY_RUN -eq 0 ]] && [[ ! -f "$TMP_DIR/.ow.yml" ]] && [[ ! -d "$TMP_DIR/.o
   err "   TMP_DIR: $TMP_DIR"
   err "   source: $SOURCE_URL ($VERSION)"
   exit 1
+fi
+
+# yq is a hard prerequisite of the runtime resolver (scripts/ow-paths.sh). Use the
+# installed one, else download it (scripts/ow-yq.sh). OW_SKIP_YQ_CHECK=1 bypasses.
+if [[ "${OW_SKIP_YQ_CHECK:-0}" != "1" && -f "$TMP_DIR/scripts/ow-yq.sh" ]]; then
+  . "$TMP_DIR/scripts/ow-yq.sh" || { err "yq unavailable — re-run when github.com is reachable."; exit 1; }
 fi
 
 # Canonical protected/SAFE_PATHS set — shared with upgrade.sh (single source of
@@ -1233,6 +1228,10 @@ fi
 # brownfield → block injected/refreshed in place, all existing user lines untouched.
 if [[ $DRY_RUN -eq 0 ]] && [[ -f "$TMP_DIR/scripts/ow-gitignore.sh" ]]; then
   . "$TMP_DIR/scripts/ow-gitignore.sh"
+  if command -v ow_gitattributes_block >/dev/null 2>&1; then
+    ow_gitignore_merge "$TARGET/.gitattributes" ow_gitattributes_block
+    log "  merged: .gitattributes (LF for obsidian-workflow scripts; existing lines preserved)"
+  fi
   if grep -qF "$OW_GI_START" "$TARGET/.gitignore" 2>/dev/null; then
     ow_gitignore_merge "$TARGET/.gitignore"
     log "  refreshed: .gitignore (obsidian-workflow managed block)"

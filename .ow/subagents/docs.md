@@ -126,6 +126,7 @@ Specialist in curating the project's Obsidian vault — keeping the vault under 
 ### Phase 6 — Validate frontmatter
 ```bash
 # Schema check
+. scripts/ow-yq.sh
 for f in <changed-files>; do
   yq -e '.tags and .status and .version and .date and .authors' "$f" >/dev/null \
     || echo "MISSING_FRONTMATTER: $f"

@@ -63,7 +63,7 @@ Language follows `project.language` (`$PROJECT_LANG`, default `th`) — write so
 - `.ow.yml` at root — comments in the file already explain every key, read the real file · 🔴 **never `yq -i` this file** (strips comments) — edit surgically only
 - `subagents` — 4 ship by default: `docs` `verifier` `security` `gh-issue` · the rest are **names, not files**, until `/ow-agent create <name>` writes a body matching the stack (`/ow-agent suggest` tells you which ones you should have) · enabled but no file = install/upgrade reports it, never fills it in silently
 - `.ow/` = the snapshot (`commands/` `templates/`), updated by `/ow-sync` · `.ow/rules/` belongs to this project — sync never touches it — write new rules at `.ow/rules/<area>.md` + frontmatter `applies_to: [<area>]` (full format: `.ow/rules/README.md`) · root `templates/` overrides `.ow/templates/`
-- `scripts/` + `bin/` = mixed-ownership — upgrade refreshes owned files one by one per manifest (`ow-owned.sh`), never `rm -rf` the whole dir · per-script detail lives in that script's own header comment · hard prerequisite: `yq` must be installed
+- `scripts/` + `bin/` = mixed-ownership — upgrade refreshes owned files one by one per manifest (`ow-owned.sh`), never `rm -rf` the whole dir · per-script detail lives in that script's own header comment · `yq` is auto-downloaded when missing (`scripts/ow-yq.sh`)
 
 ## Language
 

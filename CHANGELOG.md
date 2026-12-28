@@ -3,6 +3,22 @@
 Format: [Keep a Changelog](https://keepachangelog.com). Versions: SemVer.
 Version marker: `ow.version` in `.ow.yml`.
 
+## [2.16.0] — 2026-12-28
+
+Minor. No config change needed.
+
+### Added — `yq` installs itself
+
+- New `scripts/ow-yq.sh`: when no mikefarah `yq` is on `PATH`, it downloads the pinned v4.55.1 into `~/.cache/ow/`, verifies the sha256 and uses it. No prompt, no sudo. A machine that cannot reach github.com still has to install `yq` by hand.
+- The installer, `upgrade.sh`, the resolver and the commands that call `yq` use it. The docs no longer ask users to install `yq` first.
+- A Debian/Ubuntu `yq` (a different tool) is detected and not used.
+
+### Fixed
+
+- Git for Windows could check scripts out with CRLF, which bash cannot run. Install and upgrade now add a managed block to `.gitattributes` that forces LF on obsidian-workflow scripts; existing lines are kept. A clone that already has CRLF files must be cloned again.
+
+Verified on macOS arm64. macOS Intel, Linux and Windows are pending verification.
+
 ## [2.15.1] — 2026-12-28
 
 Patch. No config change needed.

@@ -15,6 +15,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT"
+[ -f "$SCRIPT_DIR/ow-yq.sh" ] && . "$SCRIPT_DIR/ow-yq.sh" || true
 
 [ -f .ow.yml ]      || { echo "ow regen: no .ow.yml in $ROOT" >&2; exit 1; }
 [ -d .ow/commands ] || { echo "ow regen: no .ow/commands — commit .ow/ or run 'ow upgrade'" >&2; exit 1; }

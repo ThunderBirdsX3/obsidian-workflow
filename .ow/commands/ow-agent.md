@@ -67,7 +67,7 @@ FRESH SHELL — Phase 0's exports are gone — so it re-hydrates first, then ass
 ```bash
 eval "$(bash "$(git rev-parse --show-toplevel)/scripts/ow-paths.sh" --shell)"
 ls .ow/subagents/*.md          # every agent that EXISTS (linked into .claude/agents/ for Claude Code to spawn)
-yq '.subagents' .ow.yml   # the flags — a name here with no file above is NOT created yet
+. scripts/ow-yq.sh && yq '.subagents' .ow.yml   # the flags — a name here with no file above is NOT created yet
 bash "$(git rev-parse --show-toplevel)/scripts/ow-paths.sh" --agent-models   # name<TAB>model
 ```
 

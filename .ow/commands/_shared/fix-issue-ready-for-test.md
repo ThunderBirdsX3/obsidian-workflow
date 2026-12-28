@@ -11,6 +11,7 @@ tester using an old build and reporting wrongly that "it is still broken") + fli
 Use the same label names as `/ow-triage-issues` (Phase 0.2) — default `in progress` / `ready for test`; if the project overrides them in `.ow.yml` `triage.labels.*`, read those values instead (yq read; default when the block is absent):
 ```bash
 CFG="$(git rev-parse --show-toplevel)/.ow.yml"
+. scripts/ow-yq.sh
 IN_PROGRESS=$(yq -r '.triage.labels.in_progress // "in progress"' "$CFG" 2>/dev/null || echo "in progress")
 READY=$(yq -r '.triage.labels.ready_for_test // "ready for test"' "$CFG" 2>/dev/null || echo "ready for test")
 ```

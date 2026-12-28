@@ -8,13 +8,12 @@
 
 ## ⚡ Quick start
 
-> **Prerequisite (v0.7+):** `yq` is required — the resolver parses YAML lists/nested keys and
-> fails closed without it. `brew install yq` / `apt install yq` / https://github.com/mikefarah/yq
+> **`yq` ไม่ต้องลงเอง** — เครื่องมี [mikefarah/yq](https://github.com/mikefarah/yq) ก็ใช้ตัวนั้น ไม่มีก็โหลดรุ่นที่ pin ไว้ (ตรวจ sha256)
+> ลง `~/.cache/ow/` ให้เองตอนใช้ครั้งแรก ไม่ใช้ sudo · เครื่องที่ออก github.com ไม่ได้ต้องลง `yq` เอง
 
 ### 1. ติดตั้ง (one-line)
 
 ```bash
-# 0. ติดตั้ง yq ก่อน (จำเป็น): brew install yq
 # Greenfield (folder ใหม่)
 mkdir my-project && cd my-project
 bash <(curl -fsSL https://raw.githubusercontent.com/ThunderBirdsX3/obsidian-workflow/main/scripts/install.sh)
@@ -61,7 +60,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/ThunderBirdsX3/obsidian-work
 ow doctor     # health check
 ```
 
-> clone project ที่ gitignore `.claude/` / `.agents/` มา? รัน `ow regen` ครั้งเดียว — สร้าง `.claude/commands/`, symlink `.claude/agents/` → `.ow/subagents/` และ `.agents/skills/` ใหม่ตาม `ai_agents` ใน `.ow.yml` (offline, ต้องมี `yq`)
+> clone project ที่ gitignore `.claude/` / `.agents/` มา? รัน `ow regen` ครั้งเดียว — สร้าง `.claude/commands/`, symlink `.claude/agents/` → `.ow/subagents/` และ `.agents/skills/` ใหม่ตาม `ai_agents` ใน `.ow.yml` (offline ได้ถ้ามี `yq` หรือเคยโหลดไว้แล้ว)
 
 > `ow test` (smoke tests) เป็นคำสั่งของ **source checkout** เท่านั้น — ไม่ได้ติดตั้งในโปรเจกต์ของคุณ ใช้ `ow doctor` เพื่อ verify install
 
@@ -325,7 +324,7 @@ bash scripts/install.sh --source $(pwd) --target /tmp/test-ow --dry-run
 
 **source-only — ไม่ติดตั้งลง user project:** `scripts/install.sh` (bootstrap ที่ curl ดึง) · `scripts/test.sh` (smoke test ของ repo นี้)
 
-> **hard prerequisite:** ต้องมี `yq` — resolver + installer fail-closed ถ้าไม่มี
+> `yq`: ไม่มีในเครื่องจะโหลดให้เอง — โหลดไม่ได้ resolver + installer fail-closed
 
 > **install:** `.claude` agents/commands ของ user ที่มีอยู่ก่อน จะถูกถามว่า keep-all / remove-all / select (non-interactive default = keep + warn, บันทึกที่ `.ow/local/adopt.marker`) · `init` scaffold `.ow/rules/<area>.md` ตาม area ที่เปิด
 

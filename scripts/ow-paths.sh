@@ -86,13 +86,14 @@ done
 # yq is a HARD prerequisite — the resolver parses YAML lists + nested keys the old
 # awk fallback could not. Fail loudly rather than silently degrade. (--help exits
 # above, before this gate, so docs stay reachable on a yq-less machine.)
-if ! command -v yq >/dev/null 2>&1; then
+# shellcheck source=ow-yq.sh
+_ow_yq_lib="$(dirname "${BASH_SOURCE[0]}")/ow-yq.sh"
+if ! { if [ -f "$_ow_yq_lib" ]; then . "$_ow_yq_lib"; else command -v yq >/dev/null 2>&1; fi; }; then
   cat >&2 <<'YQERR'
-FATAL: yq not found — obsidian-workflow v0.7 requires yq (YAML parser).
-  Install: brew install yq  |  apt install yq  |  https://github.com/mikefarah/yq
-  Without yq, list-shaped config (submodules, roles, verification_matrix) reads as
-  empty, and even scalar keys (project.name, vault_path, ow.version) cannot be
-  resolved reliably. This is a deliberate v0.7 breaking change (was: lossy awk fallback).
+FATAL: yq not available and auto-install failed (see message above).
+obsidian-workflow needs mikefarah/yq: https://github.com/mikefarah/yq
+Without yq, list-shaped config (submodules, roles, verification_matrix) reads as
+empty — refusing to continue rather than silently mis-resolve.
 YQERR
   exit 3
 fi

@@ -25,8 +25,7 @@ config (`.ow.yml`) and project rule files (`.ow/rules/`).
 ## 1. Preconditions check (run first, STOP on failure)
 
 ```bash
-# 1. yq is a HARD prerequisite (the resolver parses YAML lists/nested keys — no awk fallback)
-command -v yq >/dev/null || echo "MISSING: yq — install before continuing (brew install yq / apt / download)"
+# 1. yq — nothing to install: the installer downloads it when missing (needs github.com access)
 
 # 2. git repo present (resolver roots itself at the git toplevel / first ancestor with .ow.yml)
 git rev-parse --show-toplevel >/dev/null 2>&1 || echo "MISSING: run inside a git repo (git init first for greenfield)"
@@ -42,8 +41,8 @@ Classify the project:
 - [ ] **brownfield** — existing source, manifests, or commit history. Installer must not touch existing code.
 - [ ] **adopt-vault** — there is already a docs/notes vault (any folder layout). Reuse it; do not overwrite notes.
 
-> If `yq` is missing, **STOP** and tell the user to install it. Do not proceed — list-shaped
-> config (submodules, roles, verification entries) will silently read as empty.
+> If the installer reports `yq unavailable` (download failed), **STOP** and tell the user. Do not
+> proceed — list-shaped config (submodules, roles, verification entries) would read as empty.
 
 ## 2. Safe install
 
@@ -231,7 +230,7 @@ diff -q /tmp/before.yml .ow.yml && echo "OK: shared config preserved"
 
 ## 8. TL;DR (for humans)
 
-1. Install `yq`, be in a git repo. Run `--dry-run` first, then the installer.
+1. Be in a git repo. Run `--dry-run` first, then the installer.
 2. It only **adds** files. It never deletes your code, your VERSION, your AI settings, or your config/rules.
 3. Fill `.ow.yml`. Most blocks are optional.
 4. Brownfield: map any oddly-named notes folder via `vault_dirs`; get any images/logs out of the vault (it is text-only); put project conventions in `.ow/rules/` (never edit core).

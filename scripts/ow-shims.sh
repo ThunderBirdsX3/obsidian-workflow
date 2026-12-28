@@ -54,7 +54,7 @@ generate_shims() {
     # resolve this command's AI model from config (inherit ⇒ no pin). Fail-safe: if the
     # resolver/yq/config is unavailable, omit the line so the command follows the session.
     model=""
-    if [ -f "$root/scripts/ow-paths.sh" ] && command -v yq >/dev/null 2>&1; then
+    if [ -f "$root/scripts/ow-paths.sh" ]; then
       model="$(OW_ROOT="$root" bash "$root/scripts/ow-paths.sh" --command-model "$verb" 2>/dev/null || true)"
     fi
     # filename parity with the verb spec (command_prefix rename is deferred → P2)
