@@ -50,7 +50,21 @@ FRESH SHELL — Phase 0's exports are gone — so it re-hydrates first, then ass
 /ow-doc <type> <name>                # e.g. /ow-doc PRD CheckoutFlow
 /ow-doc --edit <path>                # edit an existing file
 /ow-doc --review <path>              # review only, no edits
+/ow-doc --inventory [path...]        # existing documents no vault note refers to — report only
+/ow-doc --stale [note...]            # notes whose derived_from source changed or is missing — report only
 ```
+
+## Report modes — `--inventory` / `--stale`
+
+Run after Phase 0 Load Context, report the result, and stop. No other phase runs and no file changes.
+
+```bash
+bash "$(git rev-parse --show-toplevel)/scripts/ow-vault-sources.sh" --inventory   # or --stale, plus any paths given
+```
+
+- Exit 1 means findings were listed, not that the command failed. Exit 2 means it could not run: show the error.
+- `--inventory`: never import a listed document on your own. More than 50 results → report counts per folder and give the command for the full list. A path or unique file name in a spec note counts as a reference; that shows the document is mentioned, not that its content is covered.
+- `--stale`: a listed note needs a re-check by someone. Never clear it by changing `verified_at` alone.
 
 ## Phase 0 — Choose the type
 
@@ -63,6 +77,7 @@ FRESH SHELL — Phase 0's exports are gone — so it re-hydrates first, then ass
 | `ADR` | `70-Reference/ADR/ADR-NNNN-<slug>.md` | `adr.md` |
 | `Feature` | `20-Features/FEAT-<slug>.md` | `feature.md` |
 | `Function` | `40-Functions/<area>/FN-<slug>.md` | `function.md` |
+| `Calculation` | `70-Reference/Calculations/CALC-<slug>.md` | `calculation.md` |
 | `Role` | `30-Roles/<platform>/<role>.md` | `role.md` |
 | `Flow` | `60-Flows/FLOW-<slug>.md` | `flow.md` |
 | `Phase` | `50-Phases/PHASE-<n>-<slug>.md` | `phase.md` |
@@ -118,7 +133,8 @@ duplicate-FR-id check to run after the write.
 2. List missing sections + sections that are too shallow
 3. Check link integrity (links pointing at docs that do not exist)
 4. Check frontmatter completeness
-5. **Change no file** — output a report only
+5. Note has `derived_from` → run `scripts/ow-vault-sources.sh --stale <path>` and include its findings
+6. **Change no file** — output a report only
 
 ## Phase 4 — Update MOC + link graph
 

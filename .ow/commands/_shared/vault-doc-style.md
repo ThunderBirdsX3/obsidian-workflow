@@ -68,6 +68,23 @@ It answers one question: where does the project stand today. Shape:
 4. Fix everything the change breaks elsewhere in the same pass — a wikilink, an IMPLEMENTATION-STATUS
    row, a glossary term. A second doc left stating the old truth is the same defect.
 
+## Provenance — optional frontmatter
+
+For a note written from another document or from code. Leave the keys out when they do not apply.
+
+```yaml
+derived_from:                 # repo-relative paths (file or folder) the note was written from
+  - docs/specs/api-specification.md
+verified_at: 2026-12-28       # the day the note was last checked against reality
+verified_against: code        # code | runtime | doc — what it was checked against
+```
+
+- 🔴 `verified_at` changes **only after a real re-check**, never on an ordinary edit (`date` is for that).
+- `verified_against: doc` means the statement only repeats another document. Never write `code` or
+  `runtime` without having read the code or observed the running system.
+- 🔴 Never store a commit hash: `scripts/ow-vault-sources.sh --stale` asks git by date.
+- `source:` is a different key (how the note came to exist, e.g. `reverse-engineered`). Leave it as it is.
+
 ## 4. Decision docs (ADR) — name the alternative, do not narrate the past
 
 An ADR must be able to explain why one option won. It does that by **naming the options**, not by

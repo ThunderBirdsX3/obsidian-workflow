@@ -3,6 +3,21 @@
 Format: [Keep a Changelog](https://keepachangelog.com). Versions: SemVer.
 Version marker: `ow.version` in `.ow.yml`.
 
+## [2.15.0] — 2026-12-28
+
+Minor. No config change needed. The new frontmatter keys are optional.
+
+### Added — document inventory, provenance and staleness for large existing projects (#2)
+
+- New `scripts/ow-vault-sources.sh`, run by `/ow-doc --inventory` (existing documents no vault note refers to) and `/ow-doc --stale` (notes whose source changed after `verified_at`, or is missing). Report only; no commit hash is stored.
+- Optional frontmatter `derived_from`, `verified_at`, `verified_against`, documented in `_shared/vault-doc-style.md`. `/ow-doc --review` checks them when present.
+- New `calculation.md` template (`/ow-doc Calculation <name>`).
+- `function.md` section 7 asks for authentication method, personal data, read or write, and known callers.
+
+### Fixed
+
+- `ow-paths.sh --shell` did not print `ROLE_DIR`, so `ow-context-hook.sh` never searched `30-Roles`.
+
 ## [2.14.0] — 2026-12-28
 
 Minor. No config change needed. Run install or upgrade to get the hook entries. Live runs inside Codex CLI and Gemini CLI are pending verification.

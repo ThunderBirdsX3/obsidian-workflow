@@ -33,12 +33,16 @@
 /ow-doc <type> <name>                # /ow-doc PRD CheckoutFlow
 /ow-doc --edit <path>                # แก้ไฟล์ที่มีอยู่
 /ow-doc --review <path>              # review only — ไม่แก้
+/ow-doc --inventory [path...]        # เอกสารเดิมที่ไม่มี note ใดอ้างถึง — รายงานอย่างเดียว
+/ow-doc --stale [note...]            # note ที่ต้นทางเปลี่ยนหรือหาย — รายงานอย่างเดียว
 ```
 
 | Flag | Default | ใช้สำหรับ |
 |---|---|---|
 | `--edit <path>` | n/a | edit specific section (ถาม section ไหน) |
 | `--review <path>` | n/a | gap analysis + link check (read-only) |
+| `--inventory [path...]` | ทั้ง repo | หาเอกสารเดิมที่ vault ยังไม่อ้างถึง (ไม่ import ให้) |
+| `--stale [note...]` | ทุก spec note | เทียบ `derived_from` กับ git ว่าเปลี่ยนหลัง `verified_at` ไหม |
 
 ## Type → folder mapping
 
@@ -51,6 +55,7 @@
 | `ADR` | `70-Reference/ADR/ADR-NNNN-<slug>.md` | `adr.md` |
 | `Feature` | `20-Features/FEAT-<slug>.md` | `feature.md` |
 | `Function` | `40-Functions/<area>/FN-<slug>.md` | `function.md` |
+| `Calculation` | `70-Reference/Calculations/CALC-<slug>.md` | `calculation.md` |
 | `Role` | `30-Roles/<platform>/<role>.md` | `role.md` |
 | `Flow` | `60-Flows/FLOW-<slug>.md` | `flow.md` |
 | `Phase` | `50-Phases/PHASE-<n>-<slug>.md` | `phase.md` |
@@ -98,8 +103,23 @@ Template lookup: `templates/<n>.md` > `.ow/templates/<n>.md`
   → ไม่แก้ — แค่ report
 ```
 
+ตัวอย่าง 4: project ใหญ่ที่มีเอกสารเดิมอยู่แล้ว
+```
+/ow-doc --inventory docs/specs    ← เอกสารไหนยังไม่มี note อ้างถึง
+/ow-doc --stale                   ← note ไหนต้องตรวจซ้ำเพราะต้นทางเปลี่ยน
+```
+
+note ที่จะให้ `--stale` ตรวจ ใส่ frontmatter นี้ (ไม่บังคับ):
+```yaml
+derived_from:
+  - docs/specs/api-specification.md
+verified_at: 2026-12-28
+verified_against: code   # code | runtime | doc
+```
+
 ## Gotchas / ข้อควรระวัง
 
+- ⚠️ แก้ `verified_at` เฉพาะเมื่อตรวจกับต้นทางจริงแล้ว ไม่ใช่ทุกครั้งที่แก้ไฟล์ · `--stale` ละเอียดระดับวัน จึงไม่เห็นการเปลี่ยนหลังตรวจในวันเดียวกัน
 - 🚫 **ห้ามเล่าการแก้ในเอกสาร vault** — "เดิม X → ใหม่ Y" / หัวข้อ `## Changelog` ให้ทับด้วยค่าปัจจุบันแทน · before/after อยู่ใน plan (`80-ImplementPlan`) หรือ fix-log (`85-FixLog`) · `/ow-secure` Phase 2.6 บล็อกให้
 - 🚫 ห้ามแต่ง stakeholder name, business rule, requirement ที่ user ไม่ได้ระบุ
 - 🚫 ห้าม overwrite section ที่ user เขียนเองโดยไม่ confirm

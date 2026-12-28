@@ -503,6 +503,7 @@ case "$MODE" in
     print_var IMPL_STATUS      "$IMPL_STATUS"
     print_var PRD_DIR          "$PRD_DIR"
     print_var FEAT_DIR         "$FEAT_DIR"
+    print_var ROLE_DIR         "$ROLE_DIR"
     print_var FN_DIR           "$FN_DIR"
     print_var PHASE_DIR        "$PHASE_DIR"
     print_var FLOW_DIR         "$FLOW_DIR"

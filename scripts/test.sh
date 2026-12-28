@@ -2793,8 +2793,8 @@ run "ow-auto docs: README counts 22"                   "grep -q '22 slash comman
 run "ow-auto docs: ow-help cheatsheet row"             "grep -q '| /ow-auto' .ow/commands/ow-help.md"
 run "ow-auto docs: AGENTS.md names /ow-auto and --claude worker" "grep -q 'ow-auto' AGENTS.md && grep -q -- '--claude' AGENTS.md"
 run "ow-auto docs: codex/README no longer claims no-subagents as the end of the story" "grep -q -- '--claude' codex/README.md"
-run "release: CHANGELOG 2.14.0 on top + version bumped" \
-  "grep -q '^## \[2.14.0\]' CHANGELOG.md && yq -e '.ow.version == \"2.14.0\"' .ow.yml >/dev/null"
+run "release: CHANGELOG 2.15.0 on top + version bumped" \
+  "grep -q '^## \[2.15.0\]' CHANGELOG.md && yq -e '.ow.version == \"2.15.0\"' .ow.yml >/dev/null"
 
 # /ow-test Phase 0.6 — bare run finds its plan. Spec prose vs bash is invisible to grep, so RUN the snippet
 # (bash 3.2 misparsed a `case` inside $(...) here once).
@@ -2956,6 +2956,8 @@ ch_edit() { ch_hook "{\"hook_event_name\":\"$1\",\"session_id\":\"$2\",\"cwd\":\
 
 run "hook: --file names the spec doc and skips history logs" \
   'o=$(ch_file src/a.ts); echo "$o" | grep -q "20-Features/FEAT-A.md" && ! echo "$o" | grep -q "old-log.md"'
+run "hook: --file also searches the roles folder" \
+  'mkdir -p "$CH/docs/obsidian-vault/30-Roles" && echo "src/role-only.ts" > "$CH/docs/obsidian-vault/30-Roles/admin.md" && ch_file src/role-only.ts | grep -q "30-Roles/admin.md"'
 run "hook: --file works for a path with spaces and Thai" \
   'ch_file "src/ชื่อ ไทย/c.ts" | grep -q "FEAT-A.md"'
 ch_silent() { local o; o="$(ch_edit PreToolUse s0 docs/obsidian-vault/20-Features/FEAT-A.md)$(ch_edit PreToolUse s0 .ow/rules/x.md)$(ch_hook '{"hook_event_name":"PreToolUse","tool_input":{"file_path":"/etc/hosts"}}')"; [ -z "$o" ]; }
@@ -2983,6 +2985,61 @@ run "hook: shipped Claude settings carry both entries" \
   'grep -q "SessionStart" .claude/settings.json && grep -q "Edit|Write|NotebookEdit" .claude/settings.json && grep -q "ow-context-hook.sh" .claude/settings.json'
 run "hook: AGENTS.md context block merges into an existing file once" \
   '. scripts/ow-claude-md.sh && printf "my rules\n" > "$CH/AGENTS.md" && ow_claude_md_merge "$CH/AGENTS.md" AGENTS.md >/dev/null && ow_claude_md_merge "$CH/AGENTS.md" AGENTS.md >/dev/null && grep -q "^my rules$" "$CH/AGENTS.md" && [ "$(grep -c "OW START: context" "$CH/AGENTS.md")" = 1 ] && grep -qF "ow-context-hook.sh --file" "$CH/AGENTS.md"'
+
+# ════════════════════════════════════════════════════════════════════════════
+# Vault sources (ow-vault-sources.sh): inventory + staleness — issue #2
+# ════════════════════════════════════════════════════════════════════════════
+VS="$(mktemp -d)"
+vs_git() { git -C "$1" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c protocol.file.allow=always "${@:2}"; }
+vs_commit() { vs_git "$1" add -A && GIT_AUTHOR_DATE="$2T12:00:00" GIT_COMMITTER_DATE="$2T12:00:00" vs_git "$1" commit -qm x; }
+vs_note() { # <name> <verified_at> <source>
+  printf -- '---\nstatus: draft\nderived_from:\n  - %s\nverified_at: %s\nverified_against: code\n---\n# n\n' "$3" "$2" > "$VS/r/docs/vault/20-Features/$1.md"; }
+vs() { ( cd "$VS/r" && bash scripts/ow-vault-sources.sh "$@" ); }
+{
+  mkdir -p "$VS/sub" "$VS/r/scripts" "$VS/r/docs/vault/20-Features" "$VS/r/docs/vault/85-FixLog" "$VS/r/docs/specs/ไทย" "$VS/r/docs/other" "$VS/r/.ow"
+  git -C "$VS/sub" init -q; echo a > "$VS/sub/in-sub.md"; vs_commit "$VS/sub" 2026-03-01
+  git -C "$VS/r" init -q
+  cp scripts/ow-paths.sh scripts/ow-vault-sources.sh "$VS/r/scripts/"
+  printf 'vault_path: docs/vault\n' > "$VS/r/.ow.yml"
+  for f in specs/api.md specs/my-api.md specs/lonely.md specs/README.md other/README.md "specs/ไทย/ก ข.md" specs/logged.md specs/dirty.md; do echo x > "$VS/r/docs/$f"; done
+  echo x > "$VS/r/README.md"; echo x > "$VS/r/.ow/hidden.md"
+  vs_git "$VS/r" submodule add -q "$VS/sub" libs/sub
+  printf '[a](../../specs/api.md) [t](../../specs/%%E0%%B9%%84%%E0%%B8%%97%%E0%%B8%%A2/%%E0%%B8%%81%%20%%E0%%B8%%82.md) specs/README.md\n' > "$VS/r/docs/vault/20-Features/FEAT-A.md"
+  echo 'docs/specs/logged.md' > "$VS/r/docs/vault/85-FixLog/log.md"
+  vs_commit "$VS/r" 2026-03-01
+  vs --inventory > "$VS/inv.txt"; echo "$?" > "$VS/inv.rc"
+  vs_note fresh 2026-03-02 docs/specs/api.md;  vs_note sameday 2026-03-01 docs/specs/api.md
+  vs_note old 2026-02-01 docs/specs/api.md;    vs_note gone 2026-03-02 docs/specs/nope.md
+  vs_note insub 2026-02-01 libs/sub/in-sub.md; vs_note subok 2026-03-02 libs/sub/in-sub.md
+  vs_note dirty 2026-03-02 docs/specs/dirty.md; echo y >> "$VS/r/docs/specs/dirty.md"
+  vs_note future 2999-01-01 docs/specs/api.md; vs_note badday soon docs/specs/api.md
+  vs --stale > "$VS/stale.txt"; echo "$?" > "$VS/stale.rc"
+} >/dev/null 2>"$VS/err.txt"
+vs_inv() { grep -qxF -- "- $1" "$VS/inv.txt"; }
+vs_st() { grep -A1 -F "20-Features/$1.md" "$VS/stale.txt" | grep -qF "$2"; }
+
+run "sources: inventory lists uncovered documents, submodule included, exit 1" \
+  'cat "$VS/err.txt"; [ "$(cat "$VS/inv.rc")" = 1 ] && vs_inv docs/specs/lonely.md && vs_inv libs/sub/in-sub.md'
+run "sources: inventory accepts relative and URL-encoded Thai links" \
+  '! vs_inv docs/specs/api.md && ! vs_inv "docs/specs/ไทย/ก ข.md"'
+run "sources: inventory never matches a longer name or another README" \
+  'vs_inv docs/specs/my-api.md && ! vs_inv docs/specs/README.md && vs_inv docs/other/README.md && vs_inv README.md'
+run "sources: a fix-log mention is not coverage; vault and hidden files are left out" \
+  'vs_inv docs/specs/logged.md && ! grep -qE "docs/vault|\.ow/" "$VS/inv.txt"'
+run "sources: inventory can be limited to a folder" \
+  'o=$(vs --inventory docs/other); echo "$o" | grep -q "^1 of 1 " && ! echo "$o" | grep -q lonely'
+run "sources: stale reports changed, missing, uncommitted and submodule sources" \
+  '[ "$(cat "$VS/stale.rc")" = 1 ] && vs_st old "stale: docs/specs/api.md (last commit 2026-03-01" && vs_st gone missing: && vs_st dirty "uncommitted change" && vs_st insub "stale: libs/sub/in-sub.md"'
+run "sources: stale reports a bad or future verified_at" \
+  'vs_st future "in the future" && vs_st badday "not a YYYY-MM-DD"'
+run "sources: an up-to-date note and a note without derived_from are silent, exit 0" \
+  '! grep -qE "fresh|sameday|subok|FEAT-A" "$VS/stale.txt" && vs --stale docs/vault/20-Features/fresh.md docs/vault/20-Features/FEAT-A.md'
+run "sources: a bad mode or path exits 2" \
+  'vs --nope >/dev/null; a=$?; vs --stale nowhere.md 2>/dev/null; b=$?; [ "$a" = 2 ] && [ "$b" = 2 ]'
+run "sources: /ow-doc runs both modes and the frontmatter contract is documented" \
+  'grep -q -- "ow-vault-sources.sh\" --inventory" .ow/commands/ow-doc.md && grep -q -- "--stale <path>" .ow/commands/ow-doc.md && for k in derived_from verified_at verified_against; do grep -q "$k:" .ow/commands/_shared/vault-doc-style.md || exit 1; done'
+run "sources: calculation template and function.md section 7 fields exist" \
+  'for k in Formula Unit Timezone Rounding Null "Worked example" "Code reference"; do grep -q "$k" .ow/templates/calculation.md || exit 1; done; grep -q "calculation.md" .ow/commands/ow-doc.md && for k in "Authentication method" "Personal data" "Read or write" "Known callers"; do grep -q "^- $k:" .ow/templates/function.md || exit 1; done'
 
 # ════════════════════════════════════════════════════════════════════════════
 # Summary

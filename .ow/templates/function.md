@@ -58,6 +58,10 @@ design_tokens_used: []
 - Required role(s): <list — see REF-AuthorizationMatrix>
 - Required permissions: <list>
 - Public/restricted: <decision>
+- Authentication method: <none | token | API key>
+- Personal data: <yes — which fields | no>
+- Read or write: <read | write>
+- Known callers: <app / service / job, or "unknown">
 
 ## 8. UI elements (web/mobile)
 - Container: <DS component>

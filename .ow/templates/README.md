@@ -31,6 +31,7 @@ The highest-priority file that exists wins (a project can adapt a template to it
 (the shipped set — a project overrides one by copying it to `templates/<name>.md` and editing it there)
 
 - adr.md
+- calculation.md
 - checklist.md
 - design-component.md
 - feature.md

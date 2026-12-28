@@ -39,6 +39,7 @@ ow_owned_scripts() {
     "conformance-lint.sh" \
     "ow-verify-vault-lang.sh" \
     "ow-verify-vault-style.sh" \
+    "ow-vault-sources.sh" \
     "upgrade.sh"
 }
 
