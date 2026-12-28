@@ -3,6 +3,15 @@
 Format: [Keep a Changelog](https://keepachangelog.com). Versions: SemVer.
 Version marker: `ow.version` in `.ow.yml`.
 
+## [2.15.1] — 2026-12-28
+
+Patch. No config change needed.
+
+### Fixed
+
+- `ow-paths.sh --rules <area>` randomly left out matching rule files, with no error (#5). `grep -q` closed the pipe before `yq` finished writing, and `pipefail` turned the match into a miss.
+- `upgrade.sh`: the two `ai_agents` checks used the same `grep -q` pattern and now read all of their input.
+
 ## [2.15.0] — 2026-12-28
 
 Minor. No config change needed. The new frontmatter keys are optional.

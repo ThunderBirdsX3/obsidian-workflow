@@ -543,6 +543,13 @@ run "rules: comma areas + dedupe"  '
   printf -- "---\napplies_to: [coding, testing]\n---\n" > "$d/r/shared.md";
   out=$( cd "$d" && OW_ROOT=. bash '"$PWD"'/scripts/ow-paths.sh --rules coding,testing ); rm -rf "$d";
   [ "$(printf "%s\n" "$out" | grep -c .)" -eq 2 ]'
+run "rules: every match listed on every call (no SIGPIPE race)" '
+  d=$(mktemp -d); printf "rules: { dir: \"r\", files: [] }\n" > "$d/.ow.yml"; mkdir -p "$d/r";
+  for n in a b c d; do printf -- "---\napplies_to: [backend, x1, x2, x3, x4, x5]\n---\n" > "$d/r/$n.md"; done;
+  printf -- "---\napplies_to: \"*\"\n---\n" > "$d/r/all.md"; printf -- "---\napplies_to: [other]\n---\n" > "$d/r/no.md";
+  bad=0; for i in 1 2 3 4 5 6 7 8; do
+    n=$( cd "$d" && OW_ROOT=. bash '"$PWD"'/scripts/ow-paths.sh --rules backend | grep -c . ); [ "$n" -eq 5 ] || bad=1;
+  done; rm -rf "$d"; [ "$bad" -eq 0 ]'
 run "rules-load prints rule content + none line per empty area" '
   d=$(mktemp -d); printf "rules: { dir: \"r\", files: [] }\n" > "$d/.ow.yml"; mkdir -p "$d/r";
   printf -- "---\napplies_to: [security]\n---\nRULE-BODY-MARK\n" > "$d/r/backend.md";
@@ -2793,8 +2800,8 @@ run "ow-auto docs: README counts 22"                   "grep -q '22 slash comman
 run "ow-auto docs: ow-help cheatsheet row"             "grep -q '| /ow-auto' .ow/commands/ow-help.md"
 run "ow-auto docs: AGENTS.md names /ow-auto and --claude worker" "grep -q 'ow-auto' AGENTS.md && grep -q -- '--claude' AGENTS.md"
 run "ow-auto docs: codex/README no longer claims no-subagents as the end of the story" "grep -q -- '--claude' codex/README.md"
-run "release: CHANGELOG 2.15.0 on top + version bumped" \
-  "grep -q '^## \[2.15.0\]' CHANGELOG.md && yq -e '.ow.version == \"2.15.0\"' .ow.yml >/dev/null"
+run "release: CHANGELOG 2.15.1 on top + version bumped" \
+  "grep -q '^## \[2.15.1\]' CHANGELOG.md && yq -e '.ow.version == \"2.15.1\"' .ow.yml >/dev/null"
 
 # /ow-test Phase 0.6 — bare run finds its plan. Spec prose vs bash is invisible to grep, so RUN the snippet
 # (bash 3.2 misparsed a `case` inside $(...) here once).

@@ -334,7 +334,7 @@ ai_frontend_dirs() {
 # existing .claude/ counts as enabled so we never stop refreshing what's already there.
 claude_is_enabled() {
   if grep -q '^ai_agents:' .ow.yml 2>/dev/null; then
-    yq '.ai_agents[]' .ow.yml 2>/dev/null | tr -d '"' | grep -qx claude && return 0
+    yq '.ai_agents[]' .ow.yml 2>/dev/null | tr -d '"' | grep -x claude >/dev/null && return 0
     [ -d .claude ] && return 0
     return 1
   fi
@@ -909,7 +909,7 @@ fi
 for _pair in "codex codex .codex/hooks.json" "google gemini .gemini/settings.json"; do
   read -r _ai _flavor _cfg <<<"$_pair"
   if grep -q '^ai_agents:' .ow.yml 2>/dev/null; then
-    yq '.ai_agents[]' .ow.yml 2>/dev/null | tr -d '"' | grep -qx "$_ai" || continue
+    yq '.ai_agents[]' .ow.yml 2>/dev/null | tr -d '"' | grep -x "$_ai" >/dev/null || continue
   else
     [ -d "$(ow_frontend_folder "$_ai")" ] || continue
   fi

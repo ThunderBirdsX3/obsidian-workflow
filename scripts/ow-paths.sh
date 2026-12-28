@@ -318,9 +318,9 @@ _applies_to() {
   local f="$1" area="$2" fm
   fm=$(awk 'NR==1&&/^---[[:space:]]*$/{f=1;next} f&&/^---[[:space:]]*$/{exit} f{print}' "$f")
   [ -n "$fm" ] || return 1
-  printf '%s\n' "$fm" | yq -r '[.applies_to] | flatten | .[]' 2>/dev/null | grep -qxF "$area" && return 0
-  printf '%s\n' "$fm" | yq -r '[.applies_to] | flatten | .[]' 2>/dev/null | grep -qxF '*' && return 0
-  return 1
+  # Not `grep -q`: it exits at the first match, yq then dies of SIGPIPE (141), and
+  # pipefail reports the match as a miss.
+  printf '%s\n' "$fm" | yq -r '[.applies_to] | flatten | .[]' 2>/dev/null | grep -xF -e "$area" -e '*' >/dev/null
 }
 # <area> may be a comma-separated list (e.g. `coding,testing`); each file prints once.
 emit_rules() {
