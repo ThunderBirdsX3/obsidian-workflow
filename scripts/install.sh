@@ -1040,19 +1040,42 @@ if ai_kind_enabled router; then
 fi
 
 # skills kind → root AGENTS.md, the shared entry point for Cline / Kimi / Codex.
-# Same contract as CLAUDE.md: protected, so a host's own AGENTS.md is never clobbered.
+# Same contract as CLAUDE.md: a host's own AGENTS.md is never overwritten — only the
+# marked context block is added to it.
 if ai_kind_enabled skills; then
-  if [[ -e "$TMP_DIR/AGENTS.md" ]]; then
-    if is_protected_existing "AGENTS.md"; then
-      log "  preserved (user-owned, never overwritten): AGENTS.md (merge the obsidian-workflow section manually)"
-    elif [[ ! -e "$TARGET/AGENTS.md" || $YES -eq 1 ]]; then
-      run "cp '$TMP_DIR/AGENTS.md' '$TARGET/AGENTS.md'"
-      log "  installed: AGENTS.md (shared entry point)"
-    fi
-  else
+  if [[ ! -e "$TMP_DIR/AGENTS.md" ]]; then
     warn "  template missing: AGENTS.md — Cline/Kimi/Codex will have no entry point"
+  elif [[ ! -e "$TARGET/AGENTS.md" ]] || { [[ $YES -eq 1 ]] && ! is_protected_existing "AGENTS.md"; }; then
+    run "cp '$TMP_DIR/AGENTS.md' '$TARGET/AGENTS.md'"
+    log "  installed: AGENTS.md (shared entry point)"
+  elif [[ $DRY_RUN -eq 1 ]]; then
+    log "  would merge: AGENTS.md (obsidian-workflow context block — existing lines preserved)"
+  else
+    . "$TMP_DIR/scripts/ow-claude-md.sh"
+    backup_before_overwrite "AGENTS.md"
+    if ow_claude_md_merge "$TARGET/AGENTS.md" "$TMP_DIR/AGENTS.md" >/dev/null; then
+      log "  merged: AGENTS.md (obsidian-workflow context block; your lines preserved)"
+    else
+      warn "  AGENTS.md left untouched — check its OW START / OW END markers"
+    fi
   fi
 fi
+
+# Context hook for Codex / Gemini. Claude's entries arrive with .claude/settings.json.
+for ai in "${INSTALLED_AI[@]:-}"; do
+  case "$ai" in
+    codex)  _cfg=".codex/hooks.json";     _flavor=codex ;;
+    google) _cfg=".gemini/settings.json"; _flavor=gemini ;;
+    *) continue ;;
+  esac
+  if [[ $DRY_RUN -eq 1 ]]; then
+    echo "DRY-RUN: add context hook → $_cfg"
+  elif command -v ow_hooks_merge >/dev/null 2>&1; then
+    [[ -e "$TARGET/$_cfg" ]] && backup_before_overwrite "$_cfg"
+    ( cd "$TARGET" && ow_hooks_merge "$_cfg" "$_flavor" )
+    [[ "$ai" == codex ]] && log "  Codex runs the hook only after you trust it: open codex, then /hooks"
+  fi
+done
 
 # ---------- generate per-kind command shims ----------
 # One verb spec → whatever file format each kind reads. All emitters resolve the

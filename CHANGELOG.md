@@ -3,6 +3,16 @@
 Format: [Keep a Changelog](https://keepachangelog.com). Versions: SemVer.
 Version marker: `ow.version` in `.ow.yml`.
 
+## [2.14.0] — 2026-12-28
+
+Minor. No config change needed. Run install or upgrade to get the hook entries. Live runs inside Codex CLI and Gemini CLI are pending verification.
+
+### Added — ow rules apply to code edited without a command
+
+- New `scripts/ow-context-hook.sh`: names the vault spec docs that mention an edited file and asks for them to be compared. Never blocks; `OW_CONTEXT_HOOK=off` turns it off.
+- Hook entries for Claude Code (`.claude/settings.json`), Codex CLI (`.codex/hooks.json`, needs `/hooks` trust) and Gemini CLI (`.gemini/settings.json`). Only entries running this script are touched.
+- `AGENTS.md` gets a marked context block, so an existing `AGENTS.md` now receives it too. Cline and Kimi Code run the script from that text; web prompts ask for the vault docs.
+
 ## [2.13.0] — 2026-12-28
 
 Minor. No config change needed. A project whose status file is already over the cap is blocked by `/ow-secure` only when the file grows.

@@ -18,6 +18,7 @@ This project uses **obsidian-workflow** — AI + Obsidian docs-driven developmen
 ## The three core rules
 
 1. **Vault-first** — read the docs in `docs/` relevant to the task before asking questions or writing code (only what's relevant, not the whole vault)
+   - Code edited without an `ow-*` command still gets verified against the vault: a hook injects the related docs; if none appeared, run `bash scripts/ow-context-hook.sh --file <path>` · report match / mismatch, never edit the spec to match unasked
    - UI/web work, even asked for directly in chat without going through `/ow-implement` — if `70-Reference/DesignSystem/` exists, always read `DS-Tokens.md`, `DS-Components.md`, `DS-Patterns.md`, `DS-Accessibility.md` before writing code. A needed component missing from the DS ⇒ tell the user to run `/ow-design component <name>` first, never guess it. `70-Reference/DesignSystem/` absent (no DS set up yet) ⇒ skip this, proceed as normal — do not suggest creating a DS first.
 2. **Plan and implement are separate** — `/ow-plan` produces a plan, never touches code · **`/ow-implement` is the only command that edits code** · `/ow-fix` diagnoses + writes a fix-log, then asks before acting
 3. **Log everything** — every plan/fix leaves a log in the vault stating what actually ran and what it produced

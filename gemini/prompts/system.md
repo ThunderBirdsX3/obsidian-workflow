@@ -45,3 +45,11 @@ following spec-kit philosophy.
 When run through the Gemini CLI you can read files directly. In the web UI you
 cannot — ask the user to paste the spec file, and always state the exact target file
 path for any output meant to be saved.
+
+## Code changes without an `ow-*` command
+
+ow rules still apply, and nothing is blocked. Before reporting a code change done, check it
+against the vault spec docs, not only the code, and say whether they match.
+
+- You can run commands: `bash scripts/ow-context-hook.sh --file <changed file>` prints the docs.
+- You cannot: ask the user to paste the vault docs that mention the changed files.

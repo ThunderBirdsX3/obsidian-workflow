@@ -197,6 +197,24 @@ Cline · Kimi · Codex share ONE neutral bundle — a root `AGENTS.md` plus gene
 
 ---
 
+## 🪝 แก้โค้ดโดยไม่เรียก command
+
+กฎของ ow และการเทียบกับ vault ยังทำงาน ไม่ block และไม่บังคับใช้ command
+
+| AI | ทำงานยังไง |
+|---|---|
+| Claude Code | hook ใน `.claude/settings.json` (อัตโนมัติ) |
+| Codex CLI | hook ใน `.codex/hooks.json` (อัตโนมัติ หลัง trust ใน `/hooks`) |
+| Gemini CLI | hook ใน `.gemini/settings.json` (อัตโนมัติ) |
+| Cline, Kimi Code | ข้อความใน `AGENTS.md` สั่งให้ AI รัน script เอง |
+| GPT, GLM (web) | ข้อความใน `prompts/system.md` ให้ขอ vault doc จากคุณ |
+
+ดู doc ของไฟล์เองได้: `bash scripts/ow-context-hook.sh --file <path>` · ปิด hook: ตั้ง env `OW_CONTEXT_HOOK=off` (Claude Code: ใน `.claude/settings.local.json`)
+
+hook หา doc จากชื่อไฟล์ในโฟลเดอร์ spec ของ vault · ไม่จับการแก้ไฟล์ผ่าน shell · ติดตั้งโดย `install.sh` / `upgrade`
+
+---
+
 ## 🛡️ กฎที่บังคับใช้
 
 ทุก command ตอบเป็น **bullet สรุปสั้น** ภาษาตาม `project.language` — ทำอะไร/แก้อะไร · หลักฐานที่ตรวจจริง · เสี่ยง/ต่อไป (เมื่อมี). ไม่บังคับ 5-header ยาว

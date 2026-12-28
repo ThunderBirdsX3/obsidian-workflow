@@ -83,6 +83,8 @@ ROLLBACK_PATHS=(
   .ow.yml                   # restored only if backed up (= version bump / config backfill ran)
   VERSION                         # host project's own root VERSION (backed up before any migration; see #2)
   CLAUDE.md                       # restored only if backed up (= the managed block was merged); the host's prose outside the markers rides along
+  AGENTS.md                       # same: only its context block is ever merged
+  .codex/hooks.json .gemini/settings.json   # context-hook entries, restored only if backed up
 )
 # AI front-end assets — restored only if backed up (i.e. were refreshed). Derived from
 # the registry so a newly registered front-end is rollback-safe with no edit here.
@@ -585,6 +587,15 @@ if [ "$_skills_enabled" -eq 1 ] && [ -d ".ow/commands" ] && command -v generate_
   if [ ! -e AGENTS.md ] && [ -f "$STAGE/AGENTS.md" ]; then
     cp "$STAGE/AGENTS.md" AGENTS.md
     ok "Installed AGENTS.md (was missing)"
+  elif [ -f "$STAGE/AGENTS.md" ] && [ -f scripts/ow-claude-md.sh ]; then
+    # The host's file stays theirs; only the marked context block is added / refreshed.
+    . scripts/ow-claude-md.sh
+    mkdir -p "$BACKUP_DIR" && cp AGENTS.md "$BACKUP_DIR/AGENTS.md"
+    if ow_claude_md_merge AGENTS.md "$STAGE/AGENTS.md" >/dev/null; then
+      ok "AGENTS.md context block up to date (your lines preserved)"
+    else
+      warn "AGENTS.md left untouched — fix its OW START / OW END markers, then re-run upgrade"
+    fi
   fi
 fi
 
@@ -893,6 +904,19 @@ fi
 if [ -f .ow.local.yml ]; then
   warn ".ow.local.yml is not read — move any value you still need into .ow.yml, then delete it"
 fi
+
+# ── context hook for Codex / Gemini (Claude's arrives with the settings.json merge) ──
+for _pair in "codex codex .codex/hooks.json" "google gemini .gemini/settings.json"; do
+  read -r _ai _flavor _cfg <<<"$_pair"
+  if grep -q '^ai_agents:' .ow.yml 2>/dev/null; then
+    yq '.ai_agents[]' .ow.yml 2>/dev/null | tr -d '"' | grep -qx "$_ai" || continue
+  else
+    [ -d "$(ow_frontend_folder "$_ai")" ] || continue
+  fi
+  command -v ow_hooks_merge >/dev/null 2>&1 || continue
+  [ -e "$_cfg" ] && { mkdir -p "$BACKUP_DIR/$(dirname "$_cfg")"; cp "$_cfg" "$BACKUP_DIR/$_cfg"; }
+  ow_hooks_merge "$_cfg" "$_flavor"
+done
 
 # ── CLAUDE.md managed block ──
 # obsidian-workflow owns ONLY the marked block; every line the host wrote outside it survives.

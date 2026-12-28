@@ -38,6 +38,21 @@ feature in the queue without further questions. On Codex, `--claude` dispatches 
 Do not paraphrase a spec from memory. Read the file and follow its Phase structure
 start to finish. Not sure which verb applies? Run `ow-help`.
 
+<!-- OW START: context -->
+## Code changes without an `ow-*` command
+
+ow rules still apply, and nothing is blocked. Before reporting a code change done, run:
+
+```bash
+bash scripts/ow-context-hook.sh --file <changed file> [<changed file>...]
+```
+
+It prints the core rules and the vault spec docs for those files. Compare the change with
+those docs, not only with the code, and tell the user whether they match. Do not edit a spec
+doc to match unless the user asks. A tool that already runs this as a hook shows the same
+text on its own — do not run it twice.
+<!-- OW END: context -->
+
 ## The four non-negotiables
 
 1. **Vault-first** — read the docs that relate to the task before asking questions or

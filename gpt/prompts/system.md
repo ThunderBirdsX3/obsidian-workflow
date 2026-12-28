@@ -33,3 +33,11 @@ You don't have direct file system access — the user will:
 - Run shell commands and paste output back
 
 Always specify **the exact target file path** when producing output meant to be saved.
+
+## Code changes without an `ow-*` command
+
+ow rules still apply, and nothing is blocked. Before reporting a code change done, check it
+against the vault spec docs, not only the code, and say whether they match.
+
+- You can run commands: `bash scripts/ow-context-hook.sh --file <changed file>` prints the docs.
+- You cannot: ask the user to paste the vault docs that mention the changed files.

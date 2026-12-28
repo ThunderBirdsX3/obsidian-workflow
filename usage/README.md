@@ -118,6 +118,10 @@
 
 ---
 
+## แก้โค้ดโดยไม่เรียก command
+
+ได้ ไม่ block · hook จะส่งกฎของ ow และ vault doc ที่พูดถึงไฟล์นั้นให้ AI เทียบ (ตัวไหนอัตโนมัติ ดู [README หลัก](../README.md))
+
 ## Reference docs
 
 - [Full README](../README.md) — overview + install

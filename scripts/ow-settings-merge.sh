@@ -31,6 +31,8 @@
 #
 # API:
 #   ow_settings_merge <shipped.json> <target.json>   → merge in place; always rc 0
+#   ow_hooks_merge <target.json> <claude|codex|gemini> → add/refresh the context-hook
+#       entries; only entries running ow-context-hook.sh are obsidian-workflow's.
 
 # The blanket allow-list obsidian-workflow shipped through v0.5.1 — recognised only as an
 # untouched signature, then swapped for the current shipped set (which carries no blanket
@@ -137,5 +139,52 @@ PYEOF
     [ "$tag" = "NOTE" ] || continue
     printf '  settings.json: %s\n' "$note"
   done
+  ow_hooks_merge "$target" claude
+  return 0
+}
+
+# Creates <target> when absent. Invalid JSON, no python3, or a failed write leaves it
+# unchanged with a warning. Always returns 0.
+ow_hooks_merge() {
+  local target="$1" flavor="$2"
+  if ! command -v python3 >/dev/null 2>&1; then
+    printf '  %s: python3 not found — context hook NOT added\n' "$target" >&2
+    return 0
+  fi
+  python3 - "$target" "$flavor" <<'PYEOF' || printf '  %s: hook merge failed — LEFT UNCHANGED (fix the file, then re-run)\n' "$target" >&2
+import json, os, sys
+target, flavor = sys.argv[1], sys.argv[2]
+MARK = "ow-context-hook.sh"
+root = {"claude": "$CLAUDE_PROJECT_DIR", "gemini": "$GEMINI_PROJECT_DIR",
+        "codex": "$(git rev-parse --show-toplevel)"}[flavor]
+event, matcher = {"claude": ("PreToolUse", "Edit|Write|NotebookEdit"),
+                  "codex": ("PreToolUse", "apply_patch|Edit|Write"),
+                  "gemini": ("AfterTool", "replace|write_file")}[flavor]
+handler = {"type": "command", "command": 'bash "%s/scripts/%s" || true' % (root, MARK)}
+want = {"SessionStart": {"hooks": [handler]}, event: {"matcher": matcher, "hooks": [handler]}}
+
+cur = {}
+if os.path.exists(target):
+    with open(target) as f:
+        cur = json.load(f)
+before = json.dumps(cur, sort_keys=True)
+hooks = cur.setdefault("hooks", {})
+for name, group in want.items():
+    kept = []
+    for g in hooks.get(name, []):
+        theirs = [h for h in g.get("hooks", []) if MARK not in str(h.get("command", ""))]
+        if len(theirs) == len(g.get("hooks", [])):
+            kept.append(g)
+        elif theirs:
+            kept.append(dict(g, hooks=theirs))
+    hooks[name] = kept + [group]
+if json.dumps(cur, sort_keys=True) != before:
+    os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
+    with open(target + ".tmp", "w") as f:
+        json.dump(cur, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    os.replace(target + ".tmp", target)
+    print("  %s: context hook added" % target)
+PYEOF
   return 0
 }

@@ -2793,8 +2793,8 @@ run "ow-auto docs: README counts 22"                   "grep -q '22 slash comman
 run "ow-auto docs: ow-help cheatsheet row"             "grep -q '| /ow-auto' .ow/commands/ow-help.md"
 run "ow-auto docs: AGENTS.md names /ow-auto and --claude worker" "grep -q 'ow-auto' AGENTS.md && grep -q -- '--claude' AGENTS.md"
 run "ow-auto docs: codex/README no longer claims no-subagents as the end of the story" "grep -q -- '--claude' codex/README.md"
-run "release: CHANGELOG 2.13.0 on top + version bumped" \
-  "grep -q '^## \[2.13.0\]' CHANGELOG.md && yq -e '.ow.version == \"2.13.0\"' .ow.yml >/dev/null"
+run "release: CHANGELOG 2.14.0 on top + version bumped" \
+  "grep -q '^## \[2.14.0\]' CHANGELOG.md && yq -e '.ow.version == \"2.14.0\"' .ow.yml >/dev/null"
 
 # /ow-test Phase 0.6 — bare run finds its plan. Spec prose vs bash is invisible to grep, so RUN the snippet
 # (bash 3.2 misparsed a `case` inside $(...) here once).
@@ -2940,6 +2940,49 @@ run "fast: fix-log close runs open_boxes before status: fixed" \
   'F=.ow/commands/_shared/fixlog-close.md; a=$(grep -n "open_boxes < " $F | head -1 | cut -d: -f1); b=$(grep -n "fixed_commit: pending" $F | head -1 | cut -d: -f1); [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ] && grep -q "type open_boxes" $F'
 run "fast: fix-log Out of scope is a plain bullet, not a box" \
   '! grep -qF -- "- [ ] Out of scope" .ow/commands/ow-fix.md && grep -qF -- "- Out of scope" .ow/commands/ow-fix.md'
+
+# ════════════════════════════════════════════════════════════════════════════
+# Context hook (ow-context-hook.sh + ow_hooks_merge)
+# ════════════════════════════════════════════════════════════════════════════
+CH="$(mktemp -d)"
+mkdir -p "$CH/scripts" "$CH/src/ชื่อ ไทย" "$CH/docs/obsidian-vault/20-Features" "$CH/docs/obsidian-vault/85-FixLog" "$CH/.ow/rules" "$CH/tmp"
+cp scripts/ow-paths.sh scripts/ow-context-hook.sh "$CH/scripts/" 2>/dev/null
+printf 'vault_path: docs/obsidian-vault\n' > "$CH/.ow.yml"
+printf 'code: src/a.ts and src/b.ts and src/ชื่อ ไทย/c.ts\n' > "$CH/docs/obsidian-vault/20-Features/FEAT-A.md"
+printf 'fixed src/a.ts\n' > "$CH/docs/obsidian-vault/85-FixLog/old-log.md"
+ch_file() { ( cd "$CH" && TMPDIR="$CH/tmp" bash scripts/ow-context-hook.sh --file "$@" ); }
+ch_hook() { ( cd "$CH" && printf '%s' "$1" | TMPDIR="$CH/tmp" bash scripts/ow-context-hook.sh ); }
+ch_edit() { ch_hook "{\"hook_event_name\":\"$1\",\"session_id\":\"$2\",\"cwd\":\"$CH\",\"tool_input\":{\"file_path\":\"$CH/$3\"}}"; }
+
+run "hook: --file names the spec doc and skips history logs" \
+  'o=$(ch_file src/a.ts); echo "$o" | grep -q "20-Features/FEAT-A.md" && ! echo "$o" | grep -q "old-log.md"'
+run "hook: --file works for a path with spaces and Thai" \
+  'ch_file "src/ชื่อ ไทย/c.ts" | grep -q "FEAT-A.md"'
+ch_silent() { local o; o="$(ch_edit PreToolUse s0 docs/obsidian-vault/20-Features/FEAT-A.md)$(ch_edit PreToolUse s0 .ow/rules/x.md)$(ch_hook '{"hook_event_name":"PreToolUse","tool_input":{"file_path":"/etc/hosts"}}')"; [ -z "$o" ]; }
+run "hook: a vault file, .ow file or outside file is silent" 'ch_silent'
+run "hook: an undocumented file says there is no spec" \
+  'ch_edit PreToolUse s0 src/zzz.ts | grep -q "no vault spec doc"'
+run "hook: PreToolUse emits valid context JSON once per session" \
+  'ch_edit PreToolUse s1 src/a.ts | python3 -c "import json,sys; d=json.load(sys.stdin)[\"hookSpecificOutput\"]; assert d[\"hookEventName\"]==\"PreToolUse\" and \"FEAT-A.md\" in d[\"additionalContext\"] and \"permissionDecision\" not in d" && [ -z "$(ch_edit PreToolUse s1 src/a.ts)" ]'
+run "hook: SessionStart injects core rules and resets the once-per-file marks" \
+  'ch_edit AfterTool s2 src/a.ts >/dev/null; ch_hook "{\"hook_event_name\":\"SessionStart\",\"session_id\":\"s2\"}" | grep -q "Vault-first" && ch_edit AfterTool s2 src/a.ts | grep -q "FEAT-A.md"'
+run "hook: a Codex patch looks up every file it touches" \
+  'o=$(ch_hook "{\"hook_event_name\":\"PreToolUse\",\"session_id\":\"s3\",\"cwd\":\"$CH\",\"tool_input\":{\"command\":\"*** Begin Patch\\n*** Update File: src/a.ts\\n*** Add File: src/new.ts\\n*** End Patch\"}}"); echo "$o" | grep -q "src/a.ts" && echo "$o" | grep -q "src/new.ts"'
+run "hook: off switch and bad input are silent and exit 0" \
+  '[ -z "$(OW_CONTEXT_HOOK=off ch_file src/a.ts)" ] && o=$(ch_hook "not json") && [ -z "$o" ]'
+
+printf '%s\n' '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"mine.sh"}]}]},"model":"x"}' > "$CH/user.json"
+printf '{ nope' > "$CH/bad.json"
+run "hook: merge keeps user hooks and is idempotent (claude)" \
+  '. scripts/ow-settings-merge.sh && ow_hooks_merge "$CH/user.json" claude && cp "$CH/user.json" "$CH/once.json" && ow_hooks_merge "$CH/user.json" claude && cmp -s "$CH/user.json" "$CH/once.json" && grep -q "mine.sh" "$CH/user.json" && [ "$(grep -c ow-context-hook.sh "$CH/user.json")" = 2 ]'
+run "hook: merge creates codex and gemini configs with their event names" \
+  '. scripts/ow-settings-merge.sh && ow_hooks_merge "$CH/c/hooks.json" codex && ow_hooks_merge "$CH/g/settings.json" gemini && grep -q "apply_patch" "$CH/c/hooks.json" && grep -q "AfterTool" "$CH/g/settings.json" && grep -q "replace|write_file" "$CH/g/settings.json"'
+run "hook: merge leaves invalid JSON unchanged" \
+  '. scripts/ow-settings-merge.sh && ow_hooks_merge "$CH/bad.json" codex 2>/dev/null; [ "$(cat "$CH/bad.json")" = "{ nope" ]'
+run "hook: shipped Claude settings carry both entries" \
+  'grep -q "SessionStart" .claude/settings.json && grep -q "Edit|Write|NotebookEdit" .claude/settings.json && grep -q "ow-context-hook.sh" .claude/settings.json'
+run "hook: AGENTS.md context block merges into an existing file once" \
+  '. scripts/ow-claude-md.sh && printf "my rules\n" > "$CH/AGENTS.md" && ow_claude_md_merge "$CH/AGENTS.md" AGENTS.md >/dev/null && ow_claude_md_merge "$CH/AGENTS.md" AGENTS.md >/dev/null && grep -q "^my rules$" "$CH/AGENTS.md" && [ "$(grep -c "OW START: context" "$CH/AGENTS.md")" = 1 ] && grep -qF "ow-context-hook.sh --file" "$CH/AGENTS.md"'
 
 # ════════════════════════════════════════════════════════════════════════════
 # Summary

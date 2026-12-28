@@ -34,6 +34,7 @@ ow_owned_scripts() {
     "ow-worker.sh" \
     "ow-claude-manifest.sh" \
     "ow-settings-merge.sh" \
+    "ow-context-hook.sh" \
     "ow-config-merge.sh" \
     "conformance-lint.sh" \
     "ow-verify-vault-lang.sh" \
