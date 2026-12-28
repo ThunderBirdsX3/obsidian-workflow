@@ -15,4 +15,4 @@
 
 ## สำหรับ AI
 
-ก่อนเริ่มงานใดๆ อ่าน `IMPLEMENTATION-STATUS.md` ก่อนเสมอ
+ก่อนวางแผนงานใหม่ อ่าน `IMPLEMENTATION-STATUS.md` ก่อน

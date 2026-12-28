@@ -3,6 +3,16 @@
 Format: [Keep a Changelog](https://keepachangelog.com). Versions: SemVer.
 Version marker: `ow.version` in `.ow.yml`.
 
+## [2.13.0] — 2026-12-28
+
+Minor. No config change needed. A project whose status file is already over the cap is blocked by `/ow-secure` only when the file grows.
+
+### Changed — `IMPLEMENTATION-STATUS.md` is a short board
+
+- The file had no template and no size limit, so projects grew it into a log. New `.ow/templates/implementation-status.md`, and the board contract in `_shared/vault-doc-style.md`.
+- `ow-verify-vault-style.sh` caps it at 150 lines and 16 KB. Over the cap and growing blocks in `/ow-secure`; over the cap but not growing only warns.
+- `/ow-implement` header no longer says to read the file first; that contradicted `_shared/context-refs.md`.
+
 ## [2.12.0] — 2026-12-01
 
 Minor. No config change needed.

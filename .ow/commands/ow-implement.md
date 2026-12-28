@@ -2,7 +2,8 @@
 description: Execute an approved plan file — implement inline or delegate, run build/test, sync vault
 ---
 
-<!-- Obsidian behaviour: read `$IMPL_STATUS` (00-Index/IMPLEMENTATION-STATUS.md) FIRST · the run's record goes into
+<!-- Obsidian behaviour: `$IMPL_STATUS` (00-Index/IMPLEMENTATION-STATUS.md) is not read before coding
+(`_shared/context-refs.md`) · the run's record goes into
 the plan (6.2 Implementation Result) and `$IMPL_STATUS` is reconciled in the same phase — prose in `$VAULT_LANG`,
 headings/frontmatter/IDs English -->
 

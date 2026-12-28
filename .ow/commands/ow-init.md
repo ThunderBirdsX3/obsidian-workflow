@@ -214,7 +214,7 @@ find . -type d \( -name "components" -o -name "screens" -o -name "pages" \) 2>/d
 From the scan → create drafts of (prose in `$VAULT_LANG`; headings, frontmatter, and dependency names stay English):
 - `<vault>/70-Reference/REF-TechStack.md` (auto-filled from dependencies)
 - `<vault>/70-Reference/REF-APIIntegration.md` (auto-filled from the endpoints found)
-- `<vault>/00-Index/IMPLEMENTATION-STATUS.md` (mark project as: `adopted from existing codebase`)
+- `<vault>/00-Index/IMPLEMENTATION-STATUS.md` (from `templates/` or `.ow/templates/implementation-status.md`; mark project as: `adopted from existing codebase`)
 
 ### 3.2 Import the README (when the user answered yes in 1.2)
 

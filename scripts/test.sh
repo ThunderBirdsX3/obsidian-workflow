@@ -333,7 +333,7 @@ if [ -x scripts/ow-verify-vault-style.sh ]; then
     grep -q "PLAN_DIR" scripts/ow-verify-vault-style.sh && grep -q "FIX_DIR" scripts/ow-verify-vault-style.sh &&
     grep -q "TEST_DIR" scripts/ow-verify-vault-style.sh && grep -q "HANDOFF_DIR" scripts/ow-verify-vault-style.sh'
   run "every doc-writing verb points at it" '
-    for v in ow-init ow-new ow-clarify ow-doc ow-reverse-engineer ow-implement; do
+    for v in ow-init ow-new ow-clarify ow-doc ow-reverse-engineer ow-implement ow-handoff; do
       grep -q "_shared/vault-doc-style.md" .ow/commands/$v.md || exit 1; done'
 
   run "pass on a present-tense spec doc" '
@@ -346,6 +346,18 @@ if [ -x scripts/ow-verify-vault-style.sh ]; then
     out=$(OW_ROOT="$d" bash '"$PWD"'/scripts/ow-verify-vault-style.sh 2>&1); rc=$?;
     cd '"$PWD"' >/dev/null; rm -rf "$d";
     [ "$rc" -eq 0 ] && printf "%s" "$out" | grep -q "clean"'
+
+  run "status board: oversized+growing blocks, shrinking warns" '
+    d=$(mktemp -d); cd "$d"; git init -q >/dev/null; s=docs/obsidian-vault/00-Index; mkdir -p $s;
+    printf "project:\n  language: \"th\"\n" > .ow.yml; printf "worktrees/\n" > .gitignore;
+    git add -A >/dev/null; git commit -qm init >/dev/null;
+    seq 1 200 > $s/IMPLEMENTATION-STATUS.md;
+    OW_ROOT="$d" bash '"$PWD"'/scripts/ow-verify-vault-style.sh >/dev/null 2>&1; a=$?;
+    git add -A >/dev/null; git commit -qm big >/dev/null;
+    seq 1 180 > $s/IMPLEMENTATION-STATUS.md;
+    out=$(OW_ROOT="$d" bash '"$PWD"'/scripts/ow-verify-vault-style.sh 2>&1); b=$?;
+    cd '"$PWD"' >/dev/null; rm -rf "$d";
+    [ "$a" -eq 1 ] && [ "$b" -eq 0 ] && printf "%s" "$out" | grep -q "trim it"'
 
   run "block on an edit narrated in a spec doc" '
     d=$(mktemp -d); cd "$d"; git init -q >/dev/null; mkdir -p docs/obsidian-vault/40-Functions;
@@ -2781,8 +2793,8 @@ run "ow-auto docs: README counts 22"                   "grep -q '22 slash comman
 run "ow-auto docs: ow-help cheatsheet row"             "grep -q '| /ow-auto' .ow/commands/ow-help.md"
 run "ow-auto docs: AGENTS.md names /ow-auto and --claude worker" "grep -q 'ow-auto' AGENTS.md && grep -q -- '--claude' AGENTS.md"
 run "ow-auto docs: codex/README no longer claims no-subagents as the end of the story" "grep -q -- '--claude' codex/README.md"
-run "release: CHANGELOG 2.12.0 on top + version bumped" \
-  "grep -q '^## \[2.12.0\]' CHANGELOG.md && yq -e '.ow.version == \"2.12.0\"' .ow.yml >/dev/null"
+run "release: CHANGELOG 2.13.0 on top + version bumped" \
+  "grep -q '^## \[2.13.0\]' CHANGELOG.md && yq -e '.ow.version == \"2.13.0\"' .ow.yml >/dev/null"
 
 # /ow-test Phase 0.6 — bare run finds its plan. Spec prose vs bash is invisible to grep, so RUN the snippet
 # (bash 3.2 misparsed a `case` inside $(...) here once).

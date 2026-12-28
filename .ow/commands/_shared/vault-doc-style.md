@@ -49,6 +49,17 @@ folder under the vault — `00-Index` `10-PRD` `20-Features` `30-Roles` `40-Func
 The reader still needs the trail? Wikilink the plan/fix-log from the doc (`related:` frontmatter or a
 `[[…]]` in place) — the history stays one hop away instead of inline.
 
+## `IMPLEMENTATION-STATUS.md` is a board, not a log
+
+It answers one question: where does the project stand today. Shape:
+`.ow/templates/implementation-status.md` (root `templates/` overrides).
+
+- One row or line per item. A status change **edits** that row.
+- Finished or dropped items that nobody acts on: delete the line. No "recent" lists.
+- No dated or per-round sections, no decision records, no run reports. Those go to the plan,
+  fix-log or an ADR, and the board links to them at most.
+- Cap: **150 lines and 16 KB**. The gate blocks a file that is over the cap and growing.
+
 ## 3. Updating a doc that is now wrong
 
 1. Read the section that no longer matches reality.

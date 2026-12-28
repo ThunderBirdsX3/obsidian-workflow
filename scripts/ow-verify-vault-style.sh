@@ -66,6 +66,12 @@ trap 'rm -f "$LIST_TMP"' EXIT
   git -C "$ROOT" ls-files --others --exclude-standard -z 2>/dev/null
 } | tr '\0' '\n' | sort -u > "$LIST_TMP"
 
+# IMPLEMENTATION-STATUS.md is a board, not a log (contract: vault-doc-style.md).
+# Over the cap AND bigger than HEAD = block. Over but not growing = warn only, so a
+# project that is already oversized can still trim it in steps.
+STATUS_MAX_LINES=150
+STATUS_MAX_BYTES=16384
+
 SCANNED=0
 FAIL=0
 while IFS= read -r f; do
@@ -89,6 +95,21 @@ while IFS= read -r f; do
   done
   [ "$skip" = 1 ] && continue
   SCANNED=$((SCANNED + 1))
+
+  if [ "$abspath" = "${IMPL_STATUS:-}" ]; then
+    lines=$(($(wc -l < "$abspath")))
+    bytes=$(($(wc -c < "$abspath")))
+    if [ "$lines" -gt "$STATUS_MAX_LINES" ] || [ "$bytes" -gt "$STATUS_MAX_BYTES" ]; then
+      before=$(($(git -C "$ROOT" show "HEAD:$f" 2>/dev/null | wc -c)))
+      size="$lines lines / $bytes bytes, cap $STATUS_MAX_LINES / $STATUS_MAX_BYTES"
+      if [ "$before" -eq 0 ] || [ "$bytes" -gt "$before" ]; then
+        FAIL=1
+        echo "  ✗ $f — status board over the cap and growing ($size)"
+      else
+        echo "  ⚠ $f — status board over the cap ($size); trim it"
+      fi
+    fi
+  fi
 
   # strip frontmatter + fenced code — scan prose and headings only
   body=$(awk '
@@ -118,5 +139,6 @@ else
   echo "  BLOCK: rewrite the lines above as current truth (the value that is true today, alone)."
   echo "         The before/after belongs in the plan (80-ImplementPlan) or fix-log (85-FixLog)"
   echo "         of the run that made the change — contract: .ow/commands/_shared/vault-doc-style.md"
+  echo "         Oversized status board: delete finished lines, move reasons and history out."
   exit 1
 fi

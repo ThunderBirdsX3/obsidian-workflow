@@ -47,6 +47,7 @@ The highest-priority file that exists wins (a project can adapt a template to it
 - tech-spec.md
 - test-plan.md
 - test-scenario-report.md
+- implementation-status.md
 
 ## Note
 

@@ -113,6 +113,7 @@ Section: Tech stack, Architecture diagram (Mermaid), Data model, API contracts (
 
 ### 1.6 Update 00-Index/IMPLEMENTATION-STATUS.md
 
+Missing file → create it from `templates/implementation-status.md` or `.ow/templates/implementation-status.md`.
 Add the project entry, link to the files created, status: `planning`
 
 ## Phase 1 (Import mode) — Take in an existing PRD

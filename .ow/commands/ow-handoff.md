@@ -137,7 +137,7 @@ Summary of the completed work + business value + impact, in plain language (for 
 ## Phase 3 — Update status
 
 1. Plan frontmatter: `status: handed-off`
-2. `<vault>/00-Index/IMPLEMENTATION-STATUS.md` → mark scope `ready-for-review`
+2. `<vault>/00-Index/IMPLEMENTATION-STATUS.md` → mark scope `ready-for-review` (change the existing row, add no section — `_shared/vault-doc-style.md`)
 
 ## Output (short bullets, in `$PROJECT_LANG`)
 

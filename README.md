@@ -300,7 +300,7 @@ bash scripts/install.sh --source $(pwd) --target /tmp/test-ow --dry-run
 | `ow-config-merge.sh` | additive block merge ของ `.ow.yml` — backfill block ใหม่ ไม่ทับค่าที่ user กรอกไว้ ไม่ใช้ `yq -i` (คอมเมนต์รอด) |
 | `conformance-lint.sh` | 12-check hard gate — รันโดย sync/install/upgrade |
 | `ow-verify-vault-lang.sh` | gate ภาษา vault (#33) — เรียกจาก `/ow-secure` Phase 2.5 |
-| `ow-verify-vault-style.sh` | gate "vault เขียนสถานะปัจจุบัน" — เรียกจาก `/ow-secure` Phase 2.6 |
+| `ow-verify-vault-style.sh` | gate "vault เขียนสถานะปัจจุบัน" + เพดานไฟล์สถานะ 150 บรรทัด / 16 KB — เรียกจาก `/ow-secure` Phase 2.6 |
 | `upgrade.sh` | bump version + re-exec handoff ⇒ migration ใหม่สุดรันจบใน **รอบเดียว** |
 | `bin/ow {doctor,lint}` | health check + conformance lint |
 
