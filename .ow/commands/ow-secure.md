@@ -133,6 +133,18 @@ bash "$(git rev-parse --show-toplevel)/scripts/ow-verify-vault-style.sh"
 Report findings → BLOCK if it exits non-zero (name `file:line` and the sentence rewritten as
 present tense). Contract: `.ow/commands/_shared/vault-doc-style.md`
 
+## Phase 2.6b — Vault submodule gate
+
+Checks the `submodules:` front matter of new/modified vault docs and that the generated
+`MOC-Submodule-*.md` files are current. Silent in a project with no `submodules` in `.ow.yml`.
+
+```bash
+bash "$(git rev-parse --show-toplevel)/scripts/ow-vault-submodules.sh" --check
+```
+
+BLOCK if it exits non-zero (name the `ERROR` lines; a stale MOC is fixed with `--moc`).
+`WARN` lines are reported, never blocking (a MOC that differs only in `status` is one; `--moc` refreshes it).
+
 ## Phase 3 — Quoted-output masking check
 
 Vault docs quote real command output — that is where an unmasked value reaches git:

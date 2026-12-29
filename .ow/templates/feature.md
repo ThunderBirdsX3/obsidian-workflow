@@ -29,6 +29,7 @@ related_functions:
 blocked_by: []                # FEAT-### that must finish first
 ui_components_used: []        # from DS-Components.md
 design_tokens_used: []        # from DS-Tokens.md
+submodules:                   # .ow.yml submodule names that hold the code ([] = none) · single repo: remove this line
 ---
 
 # FEAT-<slug> — <Feature title>

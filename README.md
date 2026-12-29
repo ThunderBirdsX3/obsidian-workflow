@@ -319,6 +319,7 @@ bash scripts/install.sh --source $(pwd) --target /tmp/test-ow --dry-run
 | `ow-verify-vault-lang.sh` | gate ภาษา vault (#33) — เรียกจาก `/ow-secure` Phase 2.5 |
 | `ow-verify-vault-style.sh` | gate "vault เขียนสถานะปัจจุบัน" + เพดานไฟล์สถานะ 150 บรรทัด / 16 KB — เรียกจาก `/ow-secure` Phase 2.6 |
 | `ow-vault-sources.sh` | รายงานเอกสารเดิมที่ไม่มี note ใดอ้างถึง (`--inventory`) + note ที่ต้นทางเปลี่ยนหรือหาย (`--stale`) — เรียกจาก `/ow-doc` · รายงานอย่างเดียว ไม่ block |
+| `ow-vault-submodules.sh` | แกน submodule ของ vault: ตรวจ `submodules:` (`--check`), สร้าง `MOC-Submodule-*` (`--moc`), เสนอค่าให้ doc เดิม (`--suggest`) |
 | `upgrade.sh` | bump version + re-exec handoff ⇒ migration ใหม่สุดรันจบใน **รอบเดียว** |
 | `bin/ow {doctor,lint}` | health check + conformance lint |
 

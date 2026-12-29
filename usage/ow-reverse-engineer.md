@@ -53,6 +53,8 @@ Depth: deep
 8. **Phase 6** — Write vault docs (เฉพาะที่ confirm) + ตรวจเลข FR ซ้ำ
 9. **Phase 7** — สรุป + next steps
 
+Project ที่มี `submodules`: Phase 6 เติม `submodules:` จาก code ที่ใช้เป็นหลักฐาน, เสนอ `REF-Submodule-<name>.md` ราย submodule แล้วสร้าง `MOC-Submodule-*`
+
 ## Output ที่ได้
 
 | ไฟล์ | สร้างจาก |

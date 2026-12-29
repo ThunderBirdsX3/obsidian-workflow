@@ -43,6 +43,7 @@ The highest-priority file that exists wins (a project can adapt a template to it
 - plan.md
 - prd.md
 - role.md
+- submodule.md
 - srs.md
 - srs-module.md
 - tech-spec.md

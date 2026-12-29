@@ -21,14 +21,13 @@ root, base = os.path.realpath(sys.argv[1]), sys.argv[2]
 for p in sys.argv[3:]:
     rel = os.path.relpath(os.path.realpath(os.path.join(base, p)), root)
     if rel != "." and not rel.startswith(".."):
-        print(rel)
+        print(rel.replace(os.sep, "/"))
 PY
 }
 
 load_vault() {
-  local env
-  env="$(OW_ROOT="$ROOT" bash "$ROOT/scripts/ow-paths.sh" --shell 2>/dev/null)" || return 1
-  eval "$env"
+  OW_PATHS_ENV="$(OW_ROOT="$ROOT" bash "$ROOT/scripts/ow-paths.sh" --shell 2>/dev/null)" || return 1
+  eval "$OW_PATHS_ENV"
   [ -n "${VAULT_ABS:-}" ]
 }
 
@@ -60,7 +59,11 @@ find_docs() { # <needle>
 }
 
 file_note() { # <repo-relative path>
-  local rel="$1" docs how="" d
+  local rel="$1" docs how="" d sub=""
+  # only when such a doc exists, so a single-repo project pays nothing
+  compgen -G "$REF_DIR/REF-Submodule-*.md" >/dev/null &&
+    sub="$(OW_ROOT="$ROOT" OW_PATHS="$OW_PATHS_ENV" bash "$ROOT/scripts/ow-vault-submodules.sh" --doc-for "$rel" 2>/dev/null)" &&
+    [ -n "$sub" ] && printf 'ow: submodule doc: %s\n' "$sub"
   docs="$(find_docs "$rel")"
   [ -n "$docs" ] || { docs="$(find_docs "${rel##*/}")"; how=" (matched by file name only)"; }
   if [ -z "$docs" ]; then

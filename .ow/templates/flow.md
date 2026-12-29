@@ -17,6 +17,7 @@ status: draft
 date: <YYYY-MM-DD>
 related_features: []
 related_functions: []
+submodules:                   # .ow.yml submodule names that hold the code ([] = none) · single repo: remove this line
 ---
 
 # Flow — <Flow name>

@@ -120,7 +120,7 @@ When a plan is escalated from `/ow-fix` → build the plan from the fix-log + bi
    - **underspecified** — no acceptance criteria → suggest `/ow-clarify` before planning
    - Never block on this — just surface it to the user before the plan is written
 3. **Build the read set — select before opening anything**
-   - **ALWAYS** — the PRD/FEAT/FN the task names, plus the existing code + tests the plan will mirror; a `split` SRS → its hub + the module(s) the task touches, never every module
+   - **ALWAYS** — the PRD/FEAT/FN the task names, plus the existing code + tests the plan will mirror; a `split` SRS → its hub + the module(s) the task touches, never every module · `70-Reference/REF-Submodule-<name>.md` of each submodule the task touches, when it exists
    - **CONDITIONAL** — apply the include-when table in `.ow/commands/_shared/context-refs.md`
      (`REF-APIIntegration` · `REF-AuthorizationMatrix` · `REF-TechStack` · `FLOW-*` · `30-Roles/<platform>/<role>/`).
      🔴 That file is the **single source of truth** — never copy the table here (a duplicated table = silent drift)

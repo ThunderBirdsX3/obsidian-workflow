@@ -260,6 +260,9 @@ made the change, never in the doc.
 - Every file's frontmatter must carry `status: draft` and `source: reverse-engineered`
 - Content that is not known yet gets `<!-- TODO: fill in -->`
 - Do not overwrite an existing file — ask first
+- `submodules` configured in `.ow.yml` → fill `submodules:` on each Feature / Function / Flow / Calculation from the
+  code used as evidence, offer one `REF-Submodule-<name>.md` (template `submodule.md`) per writable submodule, then run
+  `bash "$(git rev-parse --show-toplevel)/scripts/ow-vault-submodules.sh" --moc`
 - SRS files: after writing, run the duplicate-FR-id check from `_shared/srs-layout.md`; a duplicate ⇒ renumber before Phase 7
 
 ```yaml

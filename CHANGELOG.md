@@ -3,6 +3,24 @@
 Format: [Keep a Changelog](https://keepachangelog.com). Versions: SemVer.
 Version marker: `ow.version` in `.ow.yml`.
 
+## [2.17.0] — 2026-12-29
+
+Minor. No config change needed. A project with no `submodules` in `.ow.yml` sees no difference.
+
+### Added — vault docs name their submodules
+
+- Feature, Function, Flow and Calculation docs carry `submodules:` — the `.ow.yml` submodule names whose code implements them.
+- New `scripts/ow-vault-submodules.sh`: `--check` (`/ow-secure` Phase 2.6b), `--moc` (generates `00-Index/MOC-Submodule-<name>.md`), `--suggest [--write]` (proposes values for existing docs from the code paths they cite).
+- New template `submodule.md` for `70-Reference/REF-Submodule-<name>.md` (`/ow-doc submodule <name>`). The context hook names that doc when a file in the submodule is edited.
+
+### Upgrading a project with submodules
+
+A writable submodule `name:` must be plain (no `@ # , : [ ] { } " \'` and the like); the script stops and says which one. A `/` is fine and becomes `-` in file names.
+
+A Feature, Function or Flow doc that you change now needs `submodules:`, or the gate blocks. Docs you do not touch stay as they are. To fill them in one pass: `--suggest`, then `--suggest --write`, review the diff, then `--moc`.
+
+Verified on macOS arm64. macOS Intel, Linux and Windows are pending verification.
+
 ## [2.16.0] — 2026-12-28
 
 Minor. No config change needed.

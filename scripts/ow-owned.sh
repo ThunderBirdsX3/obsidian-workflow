@@ -41,6 +41,7 @@ ow_owned_scripts() {
     "ow-verify-vault-lang.sh" \
     "ow-verify-vault-style.sh" \
     "ow-vault-sources.sh" \
+    "ow-vault-submodules.sh" \
     "upgrade.sh"
 }
 

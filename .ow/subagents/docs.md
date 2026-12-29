@@ -41,7 +41,11 @@ Specialist in curating the project's Obsidian vault — keeping the vault under 
 
 **ALWAYS — before every task:**
 1. `<vault>/00-Index/IMPLEMENTATION-STATUS.md` (single source of status truth) — this agent's primary work product; always read + rewrite, every task
-2. All `<vault>/00-Index/MOC-*.md` (link graph hub) — primary work product; always read + rewrite, every task
+2. All `<vault>/00-Index/MOC-*.md` (link graph hub) — primary work product; always read + rewrite, every task.
+   Except `MOC-Submodule-*.md`: generated — never edit by hand, never read them all; after changing any
+   `submodules:` or `status:` front matter run `bash scripts/ow-vault-submodules.sh --moc`.
+   With `submodules` configured in `.ow.yml`, fill `submodules:` on every Feature, Function and Flow you create or
+   edit: the names whose code implements the doc, `[]` for none
 3. The template to be used — chain: `templates/<name>.md` → `.ow/templates/<name>.md` (resolved as `$TEMPLATE_CHAIN`)
 4. Never write before reading — if a file does not exist, report `pending verification` in the hand-back
 

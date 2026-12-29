@@ -1,6 +1,6 @@
 # /ow-doc
 
-> **เขียน/แก้/review vault doc** — PRD, SRS, Tech, ADR, Feature, Function, Role, Flow, Phase, TestPlan, Reference
+> **เขียน/แก้/review vault doc** — PRD, SRS, Tech, ADR, Feature, Function, Role, Flow, Phase, TestPlan, Reference, Submodule
 
 [← กลับ usage/README](./README.md) · [Full spec: `.ow/commands/ow-doc.md`](../.ow/commands/ow-doc.md)
 
@@ -61,8 +61,26 @@
 | `Phase` | `50-Phases/PHASE-<n>-<slug>.md` | `phase.md` |
 | `TestPlan` | `90-TestPlan/TP-<slug>.md` | `test-plan.md` |
 | `Reference` | `70-Reference/REF-<slug>.md` | `tech-spec.md` (ไม่มี `reference.md` ในชุดที่ ship) |
+| `Submodule` | `70-Reference/REF-Submodule-<name>.md` (`/` ในชื่อเขียนเป็น `-`) | `submodule.md` |
 
 Template lookup: `templates/<n>.md` > `.ow/templates/<n>.md`
+
+## Project ที่มีหลาย submodule
+
+ใช้เมื่อ `.ow.yml` มี `submodules` project repo เดียวข้ามหัวข้อนี้ได้
+
+- Feature / Function / Flow / Calculation มี `submodules: [web, api]` = submodule ที่มี code ของ doc นั้น (`[]` = ไม่มี code ใน submodule ใด, ค่าว่าง = ยังไม่ได้กรอก)
+- `/ow-doc submodule <name>` สร้าง `70-Reference/REF-Submodule-<name>.md`
+- `00-Index/MOC-Submodule-<name>.md` เป็นไฟล์ generate ห้ามแก้มือ
+
+เติมค่าให้ doc เดิมหลัง upgrade:
+
+```bash
+bash scripts/ow-vault-submodules.sh --suggest          # ดูข้อเสนอ ไม่เขียนไฟล์
+bash scripts/ow-vault-submodules.sh --suggest --write  # เติมเฉพาะ doc ที่ยังไม่มีค่า
+git diff                                               # ตรวจก่อนเก็บ: เดาจาก path ที่ doc อ้าง จึงอาจเกิน
+bash scripts/ow-vault-submodules.sh --moc
+```
 
 ## ขั้นตอนภายใน (Phase summary)
 

@@ -83,6 +83,11 @@ bash "$(git rev-parse --show-toplevel)/scripts/ow-vault-sources.sh" --inventory 
 | `Phase` | `50-Phases/PHASE-<n>-<slug>.md` | `phase.md` |
 | `TestPlan` | `90-TestPlan/TP-<slug>.md` | `test-plan.md` |
 | `Reference` | `70-Reference/REF-<slug>.md` | `tech-spec.md` (there is no separate `reference.md` in the shipped set) |
+| `Submodule` | `70-Reference/REF-Submodule-<name>.md` | `submodule.md` |
+
+`Submodule`: `<name>` is one of `.ow.yml` `submodules[].name` (no `name` → the last folder of `path`) and not `read_only`.
+In the file name a `/` in the name is written `-`.
+The content comes from reading that submodule's code and manifests; what the code does not show stays `<TODO>`.
 
 Template lookup: `templates/<name>.md` first, fallback `.ow/templates/<name>.md`
 
@@ -116,8 +121,12 @@ made the change, never in the doc.
 FR goes in, when a `single` SRS should split (ask the user before moving content), and the
 duplicate-FR-id check to run after the write.
 
+🔴 **`submodules:` front matter** (Feature / Function / Flow / Calculation): the `.ow.yml` submodule names whose
+code implements the doc, not every one it mentions. `[]` = no code in any of them. An empty key is not filled in yet.
+No `submodules` configured → remove the line.
+
 ### Create mode:
-1. Copy template → target path
+1. Copy template → target path, without the `<!--` comment above the front matter (front matter must start the file)
 2. Fill frontmatter (`status: draft`, `date`, `version`, `authors`)
 3. Fill the body from context + ask the questions the template names (its `<TODO: ...>` placeholders)
 4. Ask in a batch — 3-5 questions in a single message, rendered in `$PROJECT_LANG`
@@ -145,6 +154,14 @@ After create/edit:
 4. For a Function → update the related Feature and Role
 5. For a PRD/SRS update → flag dependent Features that may need review
 6. For an SRS-module create/rename → update the hub's `modules:` frontmatter + its `## 3. Modules` row (link + FR range)
+7. Regenerate the per-submodule MOCs, then check the fields (both are silent in a single-repo project):
+
+```bash
+S="$(git rev-parse --show-toplevel)/scripts/ow-vault-submodules.sh"
+bash "$S" --moc && bash "$S" --check
+```
+
+   `00-Index/MOC-Submodule-*.md` is generated — never edit it by hand. Report `WARN` lines; fix `ERROR` lines.
 
 ## Phase 5 — Design system bind (when the doc is a Function/Feature with UI)
 

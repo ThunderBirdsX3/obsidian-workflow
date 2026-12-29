@@ -14,6 +14,7 @@
 ---
 tags: [type/function]
 area: <web | mobile | api>
+submodules:                   # .ow.yml submodule names that hold the code ([] = none) · single repo: remove this line
 role: <if role-specific>
 status: spec               # spec | implemented | deprecated
 version: 0.1.0

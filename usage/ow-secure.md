@@ -55,6 +55,13 @@ Verdict: REVIEW NEEDED (2 yellow)
 8. **Phase 6** — Production-write guardrails (`.env.production`, prod config, deploy script)
 9. **Phase 7** — Report + verdict (ALL GREEN / REVIEW NEEDED / BLOCKED)
 
+## Vault submodule gate (Phase 2.6b)
+
+เฉพาะ project ที่มี `submodules` ใน `.ow.yml` ตรวจ vault doc ที่เปลี่ยนด้วย `scripts/ow-vault-submodules.sh --check`
+
+- BLOCK: ชื่อ submodule ผิดหรือเป็น `read_only`, doc ใน Features / Functions / Flows ไม่มีค่า, `MOC-Submodule-*` ไม่ตรง (แก้ด้วย `--moc`)
+- WARN: `MOC-Submodule-*` ค้างหลังลบ `submodules` ออกจาก config, `MOC-Submodule-*` ต่างแค่ `status`, vault ไม่อยู่ใน git (ไม่ตรวจ doc ที่เปลี่ยน), doc อ้าง code ของ submodule ที่ไม่อยู่ใน `submodules:`, submodule ยังไม่มี `REF-Submodule-<name>.md`
+
 ## Verdict matrix
 
 | Verdict | Action |

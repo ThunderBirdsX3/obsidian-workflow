@@ -17,6 +17,7 @@ status: draft              # draft | approved | deprecated
 version: 0.1.0
 date: <YYYY-MM-DD>
 related_functions: []
+submodules:                   # .ow.yml submodule names that hold the code ([] = none) · single repo: remove this line
 ---
 
 # CALC-<slug> — <Calculation name>

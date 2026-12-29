@@ -2826,8 +2826,8 @@ run "ow-auto docs: README counts 22"                   "grep -q '22 slash comman
 run "ow-auto docs: ow-help cheatsheet row"             "grep -q '| /ow-auto' .ow/commands/ow-help.md"
 run "ow-auto docs: AGENTS.md names /ow-auto and --claude worker" "grep -q 'ow-auto' AGENTS.md && grep -q -- '--claude' AGENTS.md"
 run "ow-auto docs: codex/README no longer claims no-subagents as the end of the story" "grep -q -- '--claude' codex/README.md"
-run "release: CHANGELOG 2.16.0 on top + version bumped" \
-  "grep -q '^## \[2.16.0\]' CHANGELOG.md && yq -e '.ow.version == \"2.16.0\"' .ow.yml >/dev/null"
+run "release: CHANGELOG 2.17.0 on top + version bumped" \
+  "grep -q '^## \[2.17.0\]' CHANGELOG.md && yq -e '.ow.version == \"2.17.0\"' .ow.yml >/dev/null"
 
 # /ow-test Phase 0.6 — bare run finds its plan. Spec prose vs bash is invisible to grep, so RUN the snippet
 # (bash 3.2 misparsed a `case` inside $(...) here once).
@@ -3073,6 +3073,219 @@ run "sources: /ow-doc runs both modes and the frontmatter contract is documented
   'grep -q -- "ow-vault-sources.sh\" --inventory" .ow/commands/ow-doc.md && grep -q -- "--stale <path>" .ow/commands/ow-doc.md && for k in derived_from verified_at verified_against; do grep -q "$k:" .ow/commands/_shared/vault-doc-style.md || exit 1; done'
 run "sources: calculation template and function.md section 7 fields exist" \
   'for k in Formula Unit Timezone Rounding Null "Worked example" "Code reference"; do grep -q "$k" .ow/templates/calculation.md || exit 1; done; grep -q "calculation.md" .ow/commands/ow-doc.md && for k in "Authentication method" "Personal data" "Read or write" "Known callers"; do grep -q "^- $k:" .ow/templates/function.md || exit 1; done'
+
+# ════════════════════════════════════════════════════════════════════════════
+# submodules: axis (ow-vault-submodules.sh)
+# ════════════════════════════════════════════════════════════════════════════
+SM="$(mktemp -d)"
+_sm() {
+  rm -rf "$SM/r"
+  mkdir -p "$SM/r/scripts" "$SM"/r/v/{00-Index,20-Features,40-Functions/API,40-Functions/Web,60-Flows,70-Reference,85-FixLog}
+  cp scripts/ow-paths.sh scripts/ow-yq.sh scripts/ow-vault-submodules.sh "$SM/r/scripts/"
+  printf '%s\n' 'vault_path: v' 'submodules:' \
+    '  - { name: web, path: ./apps/web/ }' \
+    '  - { path: apps/services }' \
+    '  - { name: legacy, path: legacy, read_only: true }' > "$SM/r/.ow.yml"
+  git -C "$SM/r" init -q
+  git -C "$SM/r" -c user.email=t@t -c user.name=t commit -q --allow-empty -m i
+}
+sm() { ( cd "$SM/r" && bash scripts/ow-vault-submodules.sh "$@" ); }
+smdoc() { printf -- '---\nstatus: draft\n%s\n---\n\n%s\n' "$2" "${3:-}" > "$SM/r/v/$1"; }
+
+run "submodules: single repo is silent in every mode" '_sm
+  printf "vault_path: v\nsubmodules: []\n" > "$SM/r/.ow.yml"; smdoc 40-Functions/API/FN-A.md "area: api"
+  for m in "--check --all" "--moc" "--suggest --write"; do o=$(sm $m); [ $? -eq 0 ] && [ -z "$o" ] || exit 1; done
+  [ -z "$(ls "$SM/r/v/00-Index")" ]'
+run "submodules: unknown, read_only and non-list values are errors" '_sm
+  smdoc 40-Functions/API/FN-A.md "submodules: [api]"
+  smdoc 40-Functions/API/FN-B.md "submodules: [legacy]"
+  smdoc 40-Functions/API/FN-C.md "submodules: web"
+  o=$(sm --check); [ $? -eq 1 ] || exit 1
+  echo "$o" | grep -qF "ERROR 40-Functions/API/FN-A.md: unknown submodule '\''api'\''" &&
+  echo "$o" | grep -qF "FN-B.md: submodule '\''legacy'\'' is read_only" &&
+  echo "$o" | grep -qF "FN-C.md: submodules must be a list"'
+run "submodules: inline, block, empty and unnamed-submodule values pass" '_sm
+  smdoc 40-Functions/API/FN-A.md "submodules: [\"web\", services]  # c"
+  smdoc 40-Functions/API/FN-B.md "$(printf "submodules:\n  - services\n  - web")"
+  smdoc 20-Features/FEAT-A.md "submodules: []"
+  o=$(sm --check); [ $? -le 1 ] && ! echo "$o" | grep -q "^ERROR .*\(unknown\|must be\|missing\)"'
+run "submodules: field required only on changed docs in the 3 folders" '_sm
+  smdoc 40-Functions/API/FN-Old.md "area: api"
+  git -C "$SM/r" add -A; git -C "$SM/r" -c user.email=t@t -c user.name=t commit -qm old
+  smdoc 60-Flows/FLOW-ใหม่.md "area: api"; smdoc 70-Reference/REF-X.md "area: api"; smdoc 60-Flows/README.md "area: api"
+  o=$(sm --check); echo "$o" | grep -qF "ERROR 60-Flows/FLOW-ใหม่.md: missing submodules" || exit 1
+  ! echo "$o" | grep -q "FN-Old\|REF-X\|README" || exit 1
+  sm --check --all | grep -qF "FN-Old.md: missing submodules"'
+run "submodules: a key with no value counts as missing" '_sm
+  smdoc 20-Features/FEAT-A.md "submodules:   # fill me"
+  sm --check | grep -qF "ERROR 20-Features/FEAT-A.md: missing submodules"'
+run "submodules: CRLF front matter is read" '_sm
+  printf -- "---\r\nsubmodules: [web]\r\n---\r\n" > "$SM/r/v/20-Features/FEAT-A.md"
+  o=$(sm --check); [ $? -le 1 ] && ! echo "$o" | grep -q "^ERROR 20-Features"'
+run "submodules: script is in the owned manifest" '. scripts/ow-owned.sh && ow_owned_scripts | grep -qx ow-vault-submodules.sh'
+
+run "submodules: moc lists docs by type, deterministic, removes empty ones" '_sm
+  smdoc 40-Functions/API/FN-A.md "submodules: [web, services]"; smdoc 20-Features/FEAT-A.md "submodules: [web]"
+  sm --moc; M="$SM/r/v/00-Index/MOC-Submodule-web.md"; cp "$M" "$SM/a"; sm --moc; cmp -s "$M" "$SM/a" || exit 1
+  grep -q "do not edit" "$M" && grep -q "^## Features" "$M" && grep -qF "[[FN-A]] — draft" "$M" || exit 1
+  smdoc 40-Functions/API/FN-A.md "submodules: [web]"; sm --moc; [ ! -e "$SM/r/v/00-Index/MOC-Submodule-services.md" ]'
+run "submodules: stale moc is an error until --moc" '_sm
+  smdoc 40-Functions/API/FN-A.md "submodules: [web]"
+  o=$(sm --check); [ $? -eq 1 ] && echo "$o" | grep -qF "ERROR 00-Index/MOC-Submodule-web.md: stale — run --moc" || exit 1
+  sm --moc; sm --check >/dev/null'
+run "submodules: hand-written file at the moc path is never touched" '_sm
+  smdoc 40-Functions/API/FN-A.md "submodules: [web]"; echo mine > "$SM/r/v/00-Index/MOC-Submodule-web.md"
+  o=$(sm --moc); [ $? -eq 1 ] && echo "$o" | grep -q "not generated by this script" && grep -qx mine "$SM/r/v/00-Index/MOC-Submodule-web.md"'
+run "submodules: same file name in two folders gets path links" '_sm
+  smdoc 40-Functions/API/FN-S.md "submodules: [web]"; smdoc 40-Functions/Web/FN-S.md "submodules: [web]"; sm --moc
+  grep -qF "[[40-Functions/API/FN-S|FN-S]]" "$SM/r/v/00-Index/MOC-Submodule-web.md"'
+
+run "submodules: cited-but-unlisted and missing REF doc only warn" '_sm
+  smdoc 40-Functions/API/FN-A.md "submodules: [web]" "see \`apps/services/src/a.ts\` and (../../apps/web/[id]/p.tsx)"
+  sm --moc; o=$(sm --check); [ $? -eq 0 ] || exit 1
+  echo "$o" | grep -qF "WARN 40-Functions/API/FN-A.md: cites services but submodules does not list it" &&
+  echo "$o" | grep -qF "WARN web: no REF-Submodule-web.md"'
+run "submodules: suggest reads code paths only, never .md or read_only" '_sm
+  smdoc 40-Functions/API/FN-A.md "area: api" "apps/web/x.ts apps/services/README.md legacy/old.ts my-apps/services/y.ts"
+  smdoc 40-Functions/API/FN-B.md "area: api" "no paths"
+  o=$(sm --suggest); echo "$o" | grep -qF "40-Functions/API/FN-A.md: [web]" && echo "$o" | grep -qF "FN-B.md: no code path found" &&
+  ! grep -q "^submodules" "$SM/r/v/40-Functions/API/FN-A.md"'
+run "submodules: suggest --write adds one line, keeps CRLF and existing values" '_sm
+  F="$SM/r/v/60-Flows/FLOW-ไทย.md"; printf -- "---\r\nstatus: draft\r\n---\r\napps/web/x.ts\r\n" > "$F"
+  smdoc 40-Functions/API/FN-A.md "submodules: [services]" "apps/web/x.ts"
+  sm --suggest --write >/dev/null
+  printf -- "---\r\nstatus: draft\r\nsubmodules: [web]\r\n---\r\napps/web/x.ts\r\n" | cmp -s - "$F" &&
+  grep -qx "submodules: \[services\]" "$SM/r/v/40-Functions/API/FN-A.md"'
+run "submodules: suggest --write fills a key that has no value" '_sm
+  smdoc 20-Features/FEAT-A.md "submodules:   # fill me" "apps/web/x.ts"
+  sm --suggest --write >/dev/null
+  [ "$(grep -c "^submodules" "$SM/r/v/20-Features/FEAT-A.md")" -eq 1 ] && grep -qx "submodules: \[web\]" "$SM/r/v/20-Features/FEAT-A.md"'
+
+run "submodules: hook names the submodule doc for a code file" '_sm
+  cp scripts/ow-context-hook.sh "$SM/r/scripts/"; echo x > "$SM/r/v/70-Reference/REF-Submodule-web.md"
+  [ "$(sm --doc-for apps/web/a.ts)" = "v/70-Reference/REF-Submodule-web.md" ] || exit 1
+  [ -z "$(sm --doc-for apps/services/a.ts)$(sm --doc-for other/a.ts)" ] || exit 1
+  ( cd "$SM/r" && bash scripts/ow-context-hook.sh --file apps/web/a.ts ) | grep -qF "ow: submodule doc: v/70-Reference/REF-Submodule-web.md"'
+
+run "submodules: templates carry the field" \
+  'for f in feature function flow calculation; do grep -qE "^submodules:[[:space:]]*(#.*)?$" .ow/templates/$f.md || { echo "$f"; exit 1; }; done
+   grep -q "^submodules: \[<name>\]" .ow/templates/submodule.md && grep -q "submodule.md" .ow/templates/README.md'
+run "submodules: commands call the script" \
+  'for f in ow-doc ow-reverse-engineer ow-secure; do grep -q "ow-vault-submodules.sh" .ow/commands/$f.md || { echo "$f"; exit 1; }; done
+   grep -q "REF-Submodule" .ow/commands/ow-plan.md && grep -q "REF-Submodule-<name>.md" .ow/commands/ow-doc.md'
+run "submodules: docs agent never hand-edits generated MOCs" \
+  'grep -q "MOC-Submodule-\*.*never edit by hand" .ow/subagents/docs.md'
+
+# review fixes
+_smraw() { printf -- "$2" > "$SM/r/v/$1"; cp "$SM/r/v/$1" "$SM/${1##*/}.orig"; }
+_smsame() { cmp -s "$SM/r/v/$1" "$SM/${1##*/}.orig" || { echo "changed: $1"; cat "$SM/r/v/$1"; return 1; }; }
+run "submodules: suggest --write never touches a key that already has a value" '_sm
+  _smraw 40-Functions/API/FN-A.md "---\nsubmodules:\n  # main\n  - web\n---\napps/web/x.ts\n"
+  _smraw 40-Functions/API/FN-B.md "---\nsubmodules:\n\n- web\n---\napps/web/x.ts\n"
+  _smraw 40-Functions/API/FN-C.md "---\nsubmodules:\n  [web]\n---\napps/web/x.ts\n"
+  _smraw 40-Functions/API/FN-D.md "---\n\"submodules\": [web]\n---\napps/web/x.ts\n"
+  _smraw 40-Functions/API/FN-E.md "---\n\nIntro text.\n\n---\napps/web/x.ts\n"
+  o=$(sm --suggest --write)
+  for f in A B C D E; do _smsame 40-Functions/API/FN-$f.md || exit 1; done
+  echo "$o" | grep -qF "FN-E.md: no front matter"'
+run "submodules: suggest --write replaces null and quoted empty keys in place" '_sm
+  smdoc 20-Features/FEAT-A.md "\"submodules\":" "apps/web/x.ts"; smdoc 20-Features/FEAT-B.md "submodules: null" "apps/web/x.ts"
+  sm --suggest --write >/dev/null
+  for f in A B; do F="$SM/r/v/20-Features/FEAT-$f.md"; [ "$(grep -c submodules "$F")" -eq 1 ] && grep -qx "submodules: \[web\]" "$F" || exit 1; done'
+run "submodules: valid YAML list shapes are read, null is missing" '_sm
+  _smraw 20-Features/FEAT-A.md "---\nsubmodules: [\n  web,  # ui\n  services\n]\n---\n"
+  _smraw 20-Features/FEAT-B.md "---\nsubmodules:\n  # main\n\n  - web\n---\n"
+  smdoc 20-Features/FEAT-C.md "submodules: ~"
+  o=$(sm --check); ! echo "$o" | grep -q "^ERROR 20-Features/FEAT-[AB]" && echo "$o" | grep -qF "FEAT-C.md: missing submodules"'
+run "submodules: two submodules with one name stop with a clear message" '_sm
+  printf "vault_path: v\nsubmodules:\n  - { path: apps/api }\n  - { path: legacy/api, read_only: true }\n" > "$SM/r/.ow.yml"
+  o=$(sm --check 2>&1); [ $? -eq 2 ] && echo "$o" | grep -q "two submodules are named .api."'
+run "submodules: a vault outside git passes the gate, a missing vault says so" '_sm
+  rm -rf "$SM/out"; mkdir -p "$SM/out/00-Index" "$SM/out/20-Features"
+  sed -i.bak "s|^vault_path: v$|vault_path: $SM/out|" "$SM/r/.ow.yml"
+  o=$(sm --check 2>&1); [ $? -eq 0 ] && echo "$o" | grep -q "WARN vault: not in a git repository" || exit 1
+  rm -rf "$SM/out"; o=$(sm --check 2>&1); [ $? -eq 2 ] && echo "$o" | grep -q "vault folder does not exist"'
+run "submodules: a dangling symlink in the vault is skipped" '_sm
+  ln -s /nonexistent-ow "$SM/r/v/20-Features/gone.md"
+  o=$(sm --check --all 2>&1); [ $? -eq 0 ] && ! echo "$o" | grep -q Traceback && sm --moc >/dev/null 2>&1'
+run "submodules: a status-only change warns, a membership change blocks" '_sm
+  smdoc 40-Functions/API/FN-A.md "submodules: [web]"; sm --moc >/dev/null
+  sed -i.bak "s/^status: draft/status: implemented/" "$SM/r/v/40-Functions/API/FN-A.md"; rm "$SM/r/v/40-Functions/API/FN-A.md.bak"
+  o=$(sm --check); [ $? -eq 0 ] && echo "$o" | grep -qF "WARN 00-Index/MOC-Submodule-web.md: status out of date — run --moc" || exit 1
+  smdoc 40-Functions/API/FN-B.md "submodules: [web]"; sm --check | grep -qF "ERROR 00-Index/MOC-Submodule-web.md: stale"'
+run "submodules: docs agent fills the field and refreshes MOCs" \
+  'grep -q "fill .submodules:. on every Feature, Function and Flow" .ow/subagents/docs.md && grep -q "submodules:. or .status:." .ow/subagents/docs.md'
+
+# deferred minors
+_smspy() { # count resolver and script runs made by one hook call
+  cp scripts/ow-context-hook.sh "$SM/r/scripts/"
+  for s in ow-paths ow-vault-submodules; do
+    mv "$SM/r/scripts/$s.sh" "$SM/r/scripts/$s.real.sh"
+    printf '#!/usr/bin/env bash\necho %s >> "%s"\nexec bash "$(dirname "${BASH_SOURCE[0]}")/%s.real.sh" "$@"\n' "$s" "$SM/calls" "$s" > "$SM/r/scripts/$s.sh"
+  done
+  : > "$SM/calls"
+}
+_smhook() { ( cd "$SM/r" && bash scripts/ow-context-hook.sh --file apps/web/a.ts ); }
+run "submodules: hook skips the script when no submodule doc exists" '_sm; _smspy
+  _smhook >/dev/null; ! grep -q ow-vault-submodules "$SM/calls"'
+run "submodules: hook resolves paths once even with a submodule doc" '_sm; _smspy
+  echo x > "$SM/r/v/70-Reference/REF-Submodule-web.md"
+  _smhook | grep -qF "ow: submodule doc: v/70-Reference/REF-Submodule-web.md" || exit 1
+  [ "$(grep -c "^ow-paths$" "$SM/calls")" -eq 1 ] || { cat "$SM/calls"; exit 1; }'
+run "submodules: plain string entries in .ow.yml are reported, not dropped" '_sm
+  for y in "  - apps/web\n  - apps/api\n" "  web: apps/web\n"; do
+    printf "vault_path: v\nsubmodules:\n$y" > "$SM/r/.ow.yml"
+    o=$(sm --check 2>&1); [ $? -eq 2 ] && echo "$o" | grep -q "each entry needs .path:." || { echo "$o"; exit 1; }
+  done'
+run "submodules: emptied config warns about leftover MOCs and --moc removes them" '_sm
+  smdoc 40-Functions/API/FN-A.md "submodules: [web]"; sm --moc >/dev/null; echo mine > "$SM/r/v/00-Index/MOC-Submodule-mine.md"
+  printf "vault_path: v\nsubmodules: []\n" > "$SM/r/.ow.yml"
+  o=$(sm --check); [ $? -eq 0 ] && [ "$o" = "WARN 00-Index/MOC-Submodule-web.md: leftover, no submodules configured — run --moc" ] || { echo "$o"; exit 1; }
+  sm --moc >/dev/null; [ ! -e "$SM/r/v/00-Index/MOC-Submodule-web.md" ] && grep -qx mine "$SM/r/v/00-Index/MOC-Submodule-mine.md" || exit 1
+  [ -z "$(sm --check)$(sm --moc)" ]'
+run "submodules: a backslash path from Windows finds the submodule doc" '_sm
+  echo x > "$SM/r/v/70-Reference/REF-Submodule-web.md"
+  [ "$(sm --doc-for "apps\\web\\a.ts")" = "v/70-Reference/REF-Submodule-web.md" ]'
+run "submodules: no newline-joined path list reaches python (Git Bash cannot convert one)" '
+  ! grep -qE "OW_[A-Z_]+=\"\\\$[A-Z_]+_DIR$" scripts/ow-vault-submodules.sh &&
+  grep -qF "rel.replace(os.sep" scripts/ow-context-hook.sh'
+
+# second review
+_smcfg() { printf -- "vault_path: v\nsubmodules:\n$1" > "$SM/r/.ow.yml"; }
+run "submodules: a name with a slash works, the slash is a dash in file names" '_sm
+  _smcfg "  - { name: acme/frontend, path: acme/frontend }\n"
+  smdoc 40-Functions/API/FN-A.md "area: web" "acme/frontend/a.ts"; echo x > "$SM/r/v/70-Reference/REF-Submodule-acme-frontend.md"
+  sm --suggest --write >/dev/null; yq --front-matter=extract ".submodules[0]" "$SM/r/v/40-Functions/API/FN-A.md" | grep -qx acme/frontend || exit 1
+  sm --moc >/dev/null && sm --check --all >/dev/null && grep -qF "[[REF-Submodule-acme-frontend]]" "$SM/r/v/00-Index/MOC-Submodule-acme-frontend.md" &&
+  [ "$(sm --doc-for acme/frontend/a.ts)" = "v/70-Reference/REF-Submodule-acme-frontend.md" ]'
+run "submodules: a name that would break front matter stops before any write" '_sm
+  for n in "@web" "c #1" "a, b" "[x]" "~" "null"; do
+    _smcfg "  - { name: \"$n\", path: apps/web }\n"; smdoc 40-Functions/API/FN-A.md "area: web" "apps/web/x.ts"; cp "$SM/r/v/40-Functions/API/FN-A.md" "$SM/a"
+    o=$(sm --suggest --write 2>&1); [ $? -eq 2 ] && echo "$o" | grep -q "set a plain .name:." && cmp -s "$SM/a" "$SM/r/v/40-Functions/API/FN-A.md" || { echo "$n: $o"; exit 1; }
+  done'
+run "submodules: an odd name on a read_only entry is tolerated" '_sm
+  _smcfg "  - { name: web, path: apps/web }\n  - { name: \"@old\", path: old, read_only: true }\n"
+  sm --check >/dev/null'
+run "submodules: names that share a file name are rejected" '_sm
+  for pair in "Web web" "a/b a-b"; do
+    set -- $pair; _smcfg "  - { name: $1, path: apps/one }\n  - { name: $2, path: apps/two }\n"
+    o=$(sm --check 2>&1); [ $? -eq 2 ] && echo "$o" | grep -q "two submodules are named" || { echo "$pair: $o"; exit 1; }
+  done'
+run "submodules: a bare dash item does not hide the names after it" '_sm
+  _smraw 20-Features/FEAT-A.md "---\nsubmodules:\n  -\n  - wrong\n---\n"
+  sm --check | grep -qF "unknown submodule '\''wrong'\''"'
+run "submodules: suggest --write skips flow-style and dot-terminated front matter" '_sm
+  _smraw 40-Functions/API/FN-A.md "---\n{tags: [a]}\n---\napps/web/x.ts\n"
+  _smraw 40-Functions/API/FN-B.md "---\nstatus: draft\n...\n---\napps/web/x.ts\n"
+  o=$(sm --suggest --write); _smsame 40-Functions/API/FN-A.md && _smsame 40-Functions/API/FN-B.md && echo "$o" | grep -qF "FN-B.md: no front matter"'
+run "submodules: front matter under a template comment says so" '_sm
+  _smraw 20-Features/FEAT-A.md "<!--\n  READ-ONLY\n-->\n\n---\nsubmodules: [web]\n---\n"
+  sm --check | grep -qF "ERROR 20-Features/FEAT-A.md: front matter is not at the top of the file"'
+run "submodules: a code path followed by Thai text or inside a route group is read" '_sm
+  smdoc 40-Functions/API/FN-A.md "area: web" "(apps/web/a.ts)ครับ"; smdoc 40-Functions/API/FN-B.md "area: web" "apps/web/(auth)/page.tsx."
+  o=$(sm --suggest); echo "$o" | grep -qF "FN-A.md: [web]" && echo "$o" | grep -qF "FN-B.md: [web]"'
+run "submodules: /ow-doc docs list the type and drop the template comment" \
+  'grep -q "| .Submodule. |" usage/ow-doc.md && grep -q "without the .<!--. comment" .ow/commands/ow-doc.md'
 
 # ════════════════════════════════════════════════════════════════════════════
 # Summary
